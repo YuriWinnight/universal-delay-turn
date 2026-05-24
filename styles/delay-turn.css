@@ -1,0 +1,1039 @@
+/* Universal Delay Turn — compact Foundry v11 combat tracker tweaks. */
+.combat-tracker .combatant.udt-enhanced-combatant,
+#combat-tracker .combatant.udt-enhanced-combatant {
+  position: relative;
+  min-height: 70px !important;
+  height: auto !important;
+  display: flex !important;
+  align-items: center !important;
+}
+
+
+.combat-tracker .combatant.udt-enhanced-combatant .token-resource,
+#combat-tracker .combatant.udt-enhanced-combatant .token-resource,
+.combat-tracker .combatant.udt-enhanced-combatant .combatant-resource,
+#combat-tracker .combatant.udt-enhanced-combatant .combatant-resource {
+  white-space: nowrap;
+}
+
+.combat-tracker .combatant.udt-delayed,
+#combat-tracker .combatant.udt-delayed {
+  opacity: 0.62;
+}
+
+.combat-tracker .combatant.udt-delayed .token-name h4,
+#combat-tracker .combatant.udt-delayed .token-name h4 {
+  text-decoration: line-through;
+}
+
+.combat-tracker .combatant.udt-hide-native-initiative .token-initiative .initiative,
+#combat-tracker .combatant.udt-hide-native-initiative .token-initiative .initiative,
+.combat-tracker .combatant.udt-hide-native-initiative .token-initiative input[name="initiative"],
+#combat-tracker .combatant.udt-hide-native-initiative .token-initiative input[name="initiative"] {
+  visibility: hidden !important;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant > .udt-right-panel,
+#combat-tracker .combatant.udt-enhanced-combatant > .udt-right-panel {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  white-space: nowrap;
+  pointer-events: auto;
+  min-width: 0;
+  max-width: none;
+  overflow: visible;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant > .udt-right-panel *,
+#combat-tracker .combatant.udt-enhanced-combatant > .udt-right-panel * {
+  box-sizing: border-box;
+}
+
+/* Fallback HP panel. Most systems already render HP, so JS uses that first. */
+.udt-hp-panel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 24px;
+  max-height: 24px;
+  font-size: 12px;
+  position: relative;
+  top: -4px;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--color-text-light-highlight, #f0f0e0);
+  flex: 0 0 auto;
+}
+
+.udt-hp-label {
+  font-weight: 700;
+  color: var(--color-text-light-7, #bfbfbf);
+}
+
+.udt-hp-max {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  max-width: 30px;
+  height: 23px;
+  overflow: hidden;
+  text-overflow: clip;
+  color: var(--color-text-light-highlight, #f0f0e0);
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 23px;
+  padding-top: 0;
+}
+
+.udt-hp-input,
+.udt-hp-value,
+.udt-native-hp-input {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px !important;
+  min-width: 34px !important;
+  max-width: 34px !important;
+  height: 23px !important;
+  min-height: 23px !important;
+  max-height: 23px !important;
+  padding: 0 3px !important;
+  margin: 0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.25) !important;
+  color: var(--color-text-light-highlight, #f0f0e0) !important;
+  -webkit-text-fill-color: var(--color-text-light-highlight, #f0f0e0) !important;
+  font-size: 13.5px !important;
+  font-weight: 700;
+  text-align: center !important;
+  line-height: 23px !important;
+  vertical-align: middle !important;
+  box-shadow: none !important;
+}
+
+.udt-native-hp-resource input.udt-native-hp-input,
+.combat-tracker .combatant.udt-enhanced-combatant .token-resource input.udt-native-hp-input,
+#combat-tracker .combatant.udt-enhanced-combatant .token-resource input.udt-native-hp-input,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .token-resource input.udt-native-hp-input {
+  width: 34px !important;
+  min-width: 34px !important;
+  max-width: 34px !important;
+  height: 23px !important;
+  min-height: 23px !important;
+  max-height: 23px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  line-height: 23px !important;
+  text-align: center !important;
+  vertical-align: middle !important;
+  color: var(--color-text-light-highlight, #f0f0e0) !important;
+  -webkit-text-fill-color: var(--color-text-light-highlight, #f0f0e0) !important;
+}
+
+/* Hide native/system HP fragments which are replaced by the module HP block.
+   This is deliberately strong because some systems draw max HP as a separate text node/span. */
+.combat-tracker .combatant.udt-enhanced-combatant .udt-native-hp-hidden,
+#combat-tracker .combatant.udt-enhanced-combatant .udt-native-hp-hidden,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .udt-native-hp-hidden,
+.combat-tracker .combatant.udt-enhanced-combatant [data-udt-hidden-native-hp-max],
+#combat-tracker .combatant.udt-enhanced-combatant [data-udt-hidden-native-hp-max],
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant [data-udt-hidden-native-hp-max] {
+  display: none !important;
+  visibility: hidden !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  max-width: 0 !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  max-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+}
+
+/* Keep the system HP block at the native row height, but move it left of the module controls. */
+.combat-tracker .combatant.udt-enhanced-combatant .udt-native-hp-resource,
+#combat-tracker .combatant.udt-enhanced-combatant .udt-native-hp-resource,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .udt-native-hp-resource {
+  position: absolute !important;
+  top: calc(50% - 8px) !important;
+  right: calc(var(--udt-right-panel-width, 68px) + 34px) !important;
+  transform: translateY(-50%) !important;
+  z-index: 5;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 2px !important;
+  min-width: 0 !important;
+  max-width: 92px !important;
+  height: 24px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  white-space: nowrap !important;
+  overflow: visible !important;
+  color: var(--color-text-light-highlight, #f0f0e0) !important;
+  line-height: 1 !important;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant .udt-native-hp-resource > *:not(input),
+#combat-tracker .combatant.udt-enhanced-combatant .udt-native-hp-resource > *:not(input) {
+  flex: 0 0 auto !important;
+  color: var(--color-text-light-highlight, #f0f0e0) !important;
+  line-height: 1 !important;
+}
+
+
+.udt-hp-input::selection,
+.udt-native-hp-input::selection {
+  color: var(--color-text-dark-primary, #191813);
+  background: var(--color-text-light-highlight, #f0f0e0);
+}
+
+.udt-hp-input:hover,
+.udt-hp-input:focus,
+.udt-native-hp-input:hover,
+.udt-native-hp-input:focus {
+  background: rgba(255, 255, 255, 0.16) !important;
+  border-color: rgba(255, 255, 255, 0.52) !important;
+  outline: none;
+  box-shadow: none !important;
+}
+
+.udt-hp-input:disabled,
+.udt-native-hp-input:disabled {
+  color: var(--color-text-light-highlight, #f0f0e0) !important;
+  -webkit-text-fill-color: var(--color-text-light-highlight, #f0f0e0) !important;
+  opacity: 1;
+}
+
+.udt-delay-control,
+.udt-delay-badge {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  margin: 0;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.34);
+  color: var(--color-text-light-highlight, #f0f0e0);
+  font-size: 22px;
+  line-height: 1;
+  box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.38);
+}
+
+.udt-delay-control:hover {
+  color: #ffffff;
+  border-color: rgba(255, 199, 94, 0.95);
+  text-shadow: 0 0 8px var(--color-shadow-primary, #ff6400);
+  box-shadow: 0 0 8px rgba(255, 199, 94, 0.35), inset 0 0 8px rgba(0, 0, 0, 0.35);
+}
+
+
+.udt-delay-control {
+  position: relative;
+  left: 2px;
+  margin-left: 2px;
+  margin-right: 2px;
+}
+
+.udt-delay-control .udt-return-icon {
+  display: none;
+}
+
+.udt-delay-control.udt-is-delayed .udt-hourglass-icon,
+.udt-delay-badge .udt-hourglass-icon {
+  animation: udt-hourglass-wait 2.35s ease-in-out infinite;
+  transform-origin: 50% 50%;
+}
+
+.udt-delay-control.udt-is-delayed:hover .udt-hourglass-icon {
+  display: none;
+  animation: none;
+}
+
+.udt-delay-control.udt-is-delayed:hover .udt-return-icon {
+  display: inline-block;
+}
+
+@keyframes udt-hourglass-wait {
+  0% { transform: rotate(0deg) scale(1); opacity: 0.94; }
+  36% { transform: rotate(180deg) scale(1.04); opacity: 1; }
+  52% { transform: rotate(180deg) scale(1.04); opacity: 1; }
+  88% { transform: rotate(360deg) scale(1); opacity: 0.96; }
+  100% { transform: rotate(360deg) scale(1); opacity: 0.96; }
+}
+
+.udt-delay-control.udt-is-delayed,
+.udt-delay-badge {
+  color: #ffd36b;
+  border-color: rgba(255, 211, 107, 0.85);
+  background: rgba(80, 48, 0, 0.48);
+}
+
+.udt-panel-initiative-editor {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 45px;
+  min-width: 45px;
+  max-width: 45px;
+  height: 28px;
+  padding: 1px 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--color-text-light-highlight, #f0f0e0);
+  font-size: 14.5px;
+  font-weight: 700;
+  text-align: right;
+  line-height: 1;
+  cursor: text !important;
+  user-select: text;
+  overflow: hidden;
+  text-overflow: clip;
+}
+
+.udt-panel-initiative-editor:hover,
+.udt-panel-initiative-editor:focus {
+  border-color: rgba(255, 255, 255, 0.45);
+  background: rgba(0, 0, 0, 0.35);
+  outline: none;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.2);
+}
+
+.udt-panel-initiative-editor.udt-readonly {
+  cursor: default !important;
+  user-select: none;
+}
+
+.combat-tracker .combatant.udt-row-draggable,
+#combat-tracker .combatant.udt-row-draggable {
+  cursor: grab;
+}
+
+.combat-tracker .combatant.udt-row-draggable:active,
+#combat-tracker .combatant.udt-row-draggable:active {
+  cursor: grabbing;
+}
+
+.combat-tracker .combatant.udt-row-draggable .combatant-control,
+#combat-tracker .combatant.udt-row-draggable .combatant-control,
+.combat-tracker .combatant.udt-row-draggable .udt-delay-control,
+#combat-tracker .combatant.udt-row-draggable .udt-delay-control,
+.combat-tracker .combatant.udt-row-draggable .udt-hp-input,
+#combat-tracker .combatant.udt-row-draggable .udt-hp-input,
+.combat-tracker .combatant.udt-row-draggable .udt-native-hp-input,
+#combat-tracker .combatant.udt-row-draggable .udt-native-hp-input,
+.combat-tracker .combatant.udt-row-draggable .udt-panel-initiative-editor,
+#combat-tracker .combatant.udt-row-draggable .udt-panel-initiative-editor {
+  cursor: pointer;
+}
+
+.combat-tracker .combatant.udt-row-draggable .udt-hp-input,
+#combat-tracker .combatant.udt-row-draggable .udt-hp-input,
+.combat-tracker .combatant.udt-row-draggable .udt-native-hp-input,
+#combat-tracker .combatant.udt-row-draggable .udt-native-hp-input,
+.combat-tracker .combatant.udt-row-draggable .udt-panel-initiative-editor,
+#combat-tracker .combatant.udt-row-draggable .udt-panel-initiative-editor {
+  cursor: text !important;
+}
+
+.combat-tracker .combatant.udt-dragging,
+#combat-tracker .combatant.udt-dragging {
+  opacity: 0.35;
+}
+
+.combat-tracker .combatant.udt-drop-before,
+#combat-tracker .combatant.udt-drop-before {
+  box-shadow: inset 0 3px 0 #ffd36b;
+}
+
+.combat-tracker .combatant.udt-drop-after,
+#combat-tracker .combatant.udt-drop-after {
+  box-shadow: inset 0 -3px 0 #ffd36b;
+}
+
+.udt-image-wrapper {
+  position: relative;
+  display: inline-block;
+  width: var(--udt-image-width, auto);
+  height: var(--udt-image-height, auto);
+  flex: 0 0 var(--udt-image-width, auto);
+  border-radius: 50%;
+  overflow: visible;
+  line-height: 0;
+}
+
+/* Keep the portrait vertically centered after the combatant row is made taller. */
+.combat-tracker .combatant.udt-enhanced-combatant > .token-image,
+#combat-tracker .combatant.udt-enhanced-combatant > .token-image,
+.combat-tracker .combatant.udt-enhanced-combatant > img,
+#combat-tracker .combatant.udt-enhanced-combatant > img,
+.combat-tracker .combatant.udt-enhanced-combatant .udt-image-wrapper,
+#combat-tracker .combatant.udt-enhanced-combatant .udt-image-wrapper {
+  align-self: center !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant .token-image,
+#combat-tracker .combatant.udt-enhanced-combatant .token-image {
+  object-fit: cover;
+}
+
+
+.combat-tracker .combatant.udt-enhanced-combatant > .token-image,
+#combat-tracker .combatant.udt-enhanced-combatant > .token-image,
+.combat-tracker .combatant.udt-enhanced-combatant > img,
+#combat-tracker .combatant.udt-enhanced-combatant > img,
+.combat-tracker .combatant.udt-enhanced-combatant .udt-image-wrapper,
+#combat-tracker .combatant.udt-enhanced-combatant .udt-image-wrapper {
+  transform: translate(2px, -2px) !important;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant .token-name,
+#combat-tracker .combatant.udt-enhanced-combatant .token-name {
+  position: static !important;
+  top: auto !important;
+  overflow: visible !important;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant .token-name h4,
+#combat-tracker .combatant.udt-enhanced-combatant .token-name h4 {
+  position: relative !important;
+  top: -5px !important;
+  overflow: visible !important;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant .token-effects,
+#combat-tracker .combatant.udt-enhanced-combatant .token-effects,
+.combat-tracker .combatant.udt-enhanced-combatant .effects,
+#combat-tracker .combatant.udt-enhanced-combatant .effects,
+.combat-tracker .combatant.udt-enhanced-combatant .status-effects,
+#combat-tracker .combatant.udt-enhanced-combatant .status-effects {
+  position: absolute !important;
+  left: 58px !important;
+  right: calc(var(--udt-right-panel-width, 126px) + 8px) !important;
+  top: 47px !important;
+  bottom: auto !important;
+  z-index: 7 !important;
+  display: flex !important;
+  flex-flow: row nowrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 2px !important;
+  height: 19px !important;
+  min-height: 19px !important;
+  max-height: 19px !important;
+  width: auto !important;
+  max-width: none !important;
+  overflow: visible !important;
+  line-height: 0 !important;
+  pointer-events: auto !important;
+}
+
+.udt-image-wrapper .token-image,
+.udt-image-wrapper img {
+  border-radius: 50%;
+}
+
+.udt-health-ring {
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: conic-gradient(var(--udt-hp-color, #41c179) var(--udt-hp-percent, 100%), rgba(0, 0, 0, 0.72) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.75));
+}
+
+
+/* Slightly compact system status/effect icons so they fit the taller row cleanly. */
+.combat-tracker .combatant.udt-enhanced-combatant .token-effects img,
+#combat-tracker .combatant.udt-enhanced-combatant .token-effects img,
+.combat-tracker .combatant.udt-enhanced-combatant .effects img,
+#combat-tracker .combatant.udt-enhanced-combatant .effects img,
+.combat-tracker .combatant.udt-enhanced-combatant .status-effects img,
+#combat-tracker .combatant.udt-enhanced-combatant .status-effects img {
+  width: 15px !important;
+  height: 15px !important;
+  min-width: 15px !important;
+  min-height: 15px !important;
+  max-width: 15px !important;
+  max-height: 15px !important;
+  position: relative !important;
+  top: 0 !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  vertical-align: middle !important;
+  object-fit: contain !important;
+  flex: 0 0 15px !important;
+}
+
+
+.combat-tracker .combatant.udt-enhanced-combatant .token-effects > *,
+#combat-tracker .combatant.udt-enhanced-combatant .token-effects > *,
+.combat-tracker .combatant.udt-enhanced-combatant .effects > *,
+#combat-tracker .combatant.udt-enhanced-combatant .effects > *,
+.combat-tracker .combatant.udt-enhanced-combatant .status-effects > *,
+#combat-tracker .combatant.udt-enhanced-combatant .status-effects > * {
+  flex: 0 0 15px !important;
+  width: 15px !important;
+  height: 15px !important;
+  min-width: 15px !important;
+  min-height: 15px !important;
+  max-width: 15px !important;
+  max-height: 15px !important;
+  margin: 0 1px 0 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+}
+
+/* Prevent small status/effect icons from being clipped after moving them lower. */
+.combat-tracker .combatant.udt-enhanced-combatant .token-name,
+#combat-tracker .combatant.udt-enhanced-combatant .token-name,
+.combat-tracker .combatant.udt-enhanced-combatant .token-effects *,
+#combat-tracker .combatant.udt-enhanced-combatant .token-effects *,
+.combat-tracker .combatant.udt-enhanced-combatant .effects *,
+#combat-tracker .combatant.udt-enhanced-combatant .effects *,
+.combat-tracker .combatant.udt-enhanced-combatant .status-effects *,
+#combat-tracker .combatant.udt-enhanced-combatant .status-effects * {
+  overflow: visible !important;
+}
+
+
+/* v1.3.12: lift native combatant markers (visibility, defeated, targeted/ping) above the effect row. */
+.combat-tracker .combatant.udt-enhanced-combatant .combatant-controls,
+#combat-tracker .combatant.udt-enhanced-combatant .combatant-controls,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .combatant-controls {
+  position: absolute !important;
+  left: 52px !important;
+  top: 23px !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  z-index: 9 !important;
+  display: flex !important;
+  flex-flow: row nowrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 3px !important;
+  height: 16px !important;
+  min-height: 16px !important;
+  max-height: 16px !important;
+  line-height: 16px !important;
+  overflow: visible !important;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant .combatant-controls .combatant-control,
+#combat-tracker .combatant.udt-enhanced-combatant .combatant-controls .combatant-control,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .combatant-controls .combatant-control {
+  width: 15px !important;
+  height: 15px !important;
+  min-width: 15px !important;
+  min-height: 15px !important;
+  max-width: 15px !important;
+  max-height: 15px !important;
+  line-height: 14px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 13px !important;
+  overflow: visible !important;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant .udt-native-hp-input,
+#combat-tracker .combatant.udt-enhanced-combatant .udt-native-hp-input,
+.combat-tracker .combatant.udt-enhanced-combatant .udt-hp-input,
+#combat-tracker .combatant.udt-enhanced-combatant .udt-hp-input {
+  text-align: center !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  line-height: 23px !important;
+}
+
+
+/* v1.3.13: put effect icons back onto the lower row, below controls and HP, without overlapping them. */
+.combat-tracker .combatant.udt-enhanced-combatant .token-name .token-effects,
+#combat-tracker .combatant.udt-enhanced-combatant .token-name .token-effects,
+.combat-tracker .combatant.udt-enhanced-combatant .token-name .effects,
+#combat-tracker .combatant.udt-enhanced-combatant .token-name .effects,
+.combat-tracker .combatant.udt-enhanced-combatant .token-name .status-effects,
+#combat-tracker .combatant.udt-enhanced-combatant .token-name .status-effects {
+  position: absolute !important;
+  left: 58px !important;
+  right: calc(var(--udt-right-panel-width, 126px) + 8px) !important;
+  top: 47px !important;
+  bottom: auto !important;
+  z-index: 7 !important;
+  display: flex !important;
+  flex-flow: row nowrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 2px !important;
+  height: 19px !important;
+  min-height: 19px !important;
+  max-height: 19px !important;
+  overflow: visible !important;
+  line-height: 0 !important;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant .token-name .token-effects img,
+#combat-tracker .combatant.udt-enhanced-combatant .token-name .token-effects img,
+.combat-tracker .combatant.udt-enhanced-combatant .token-name .effects img,
+#combat-tracker .combatant.udt-enhanced-combatant .token-name .effects img,
+.combat-tracker .combatant.udt-enhanced-combatant .token-name .status-effects img,
+#combat-tracker .combatant.udt-enhanced-combatant .token-name .status-effects img {
+  width: 15px !important;
+  height: 15px !important;
+  min-width: 15px !important;
+  min-height: 15px !important;
+  max-width: 15px !important;
+  max-height: 15px !important;
+  object-fit: contain !important;
+  overflow: visible !important;
+}
+
+/* v1.3.13: raise HP back to the same visual row as combatant controls/markers. */
+.combat-tracker .combatant.udt-enhanced-combatant > .udt-right-panel .udt-hp-panel,
+#combat-tracker .combatant.udt-enhanced-combatant > .udt-right-panel .udt-hp-panel {
+  top: -4px !important;
+}
+
+/* v1.3.14: structured combatant row layout by zones:
+   top row = actor name, middle row = controls + HP, bottom row = effects. */
+.combat-tracker .combatant.udt-enhanced-combatant,
+#combat-tracker .combatant.udt-enhanced-combatant,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant {
+  min-height: 70px !important;
+  height: 70px !important;
+  max-height: none !important;
+  position: relative !important;
+  align-items: center !important;
+  overflow: visible !important;
+}
+
+/* Portrait: keep it in its own left lane and vertically balanced. */
+.combat-tracker .combatant.udt-enhanced-combatant > .token-image,
+#combat-tracker .combatant.udt-enhanced-combatant > .token-image,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant > .token-image,
+.combat-tracker .combatant.udt-enhanced-combatant > img,
+#combat-tracker .combatant.udt-enhanced-combatant > img,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant > img,
+.combat-tracker .combatant.udt-enhanced-combatant .udt-image-wrapper,
+#combat-tracker .combatant.udt-enhanced-combatant .udt-image-wrapper,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .udt-image-wrapper {
+  position: relative !important;
+  transform: translate(2px, -1px) !important;
+  z-index: 4 !important;
+}
+
+/* Name zone — wide top line from portrait to the right edge. */
+.combat-tracker .combatant.udt-enhanced-combatant .token-name,
+#combat-tracker .combatant.udt-enhanced-combatant .token-name,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .token-name {
+  position: absolute !important;
+  left: 58px !important;
+  right: 6px !important;
+  top: 3px !important;
+  height: 63px !important;
+  min-height: 63px !important;
+  max-height: 63px !important;
+  z-index: 3 !important;
+  overflow: visible !important;
+  pointer-events: none;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant .token-name h4,
+#combat-tracker .combatant.udt-enhanced-combatant .token-name h4,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .token-name h4 {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  top: 0 !important;
+  height: 18px !important;
+  line-height: 18px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  transform: none !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  text-overflow: ellipsis !important;
+  pointer-events: auto;
+}
+
+/* Marker zone — visibility/defeated/target buttons sit under the name, left of HP. */
+.combat-tracker .combatant.udt-enhanced-combatant .combatant-controls,
+#combat-tracker .combatant.udt-enhanced-combatant .combatant-controls,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .combatant-controls {
+  position: absolute !important;
+  left: 58px !important;
+  top: 27px !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  z-index: 10 !important;
+  display: flex !important;
+  flex-flow: row nowrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 3px !important;
+  width: 76px !important;
+  max-width: 76px !important;
+  height: 18px !important;
+  min-height: 18px !important;
+  max-height: 18px !important;
+  line-height: 18px !important;
+  overflow: visible !important;
+  pointer-events: auto !important;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant .combatant-controls .combatant-control,
+#combat-tracker .combatant.udt-enhanced-combatant .combatant-controls .combatant-control,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .combatant-controls .combatant-control {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+  min-height: 16px !important;
+  max-width: 16px !important;
+  max-height: 16px !important;
+  line-height: 16px !important;
+  font-size: 14px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+}
+
+/* HP + hourglass + initiative zone. */
+.combat-tracker .combatant.udt-enhanced-combatant > .udt-right-panel,
+#combat-tracker .combatant.udt-enhanced-combatant > .udt-right-panel,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant > .udt-right-panel {
+  top: 36px !important;
+  right: 4px !important;
+  transform: translateY(-50%) !important;
+  z-index: 9 !important;
+  gap: 7px !important;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant > .udt-right-panel .udt-hp-panel,
+#combat-tracker .combatant.udt-enhanced-combatant > .udt-right-panel .udt-hp-panel,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant > .udt-right-panel .udt-hp-panel {
+  top: 0 !important;
+  height: 24px !important;
+  max-height: 24px !important;
+  align-items: center !important;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant .udt-hp-input,
+#combat-tracker .combatant.udt-enhanced-combatant .udt-hp-input,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .udt-hp-input,
+.combat-tracker .combatant.udt-enhanced-combatant .udt-hp-value,
+#combat-tracker .combatant.udt-enhanced-combatant .udt-hp-value,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .udt-hp-value {
+  height: 23px !important;
+  min-height: 23px !important;
+  max-height: 23px !important;
+  line-height: 23px !important;
+  text-align: center !important;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant .udt-hp-max,
+#combat-tracker .combatant.udt-enhanced-combatant .udt-hp-max,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .udt-hp-max {
+  height: 23px !important;
+  line-height: 23px !important;
+  align-items: center !important;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant .udt-delay-control,
+#combat-tracker .combatant.udt-enhanced-combatant .udt-delay-control,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .udt-delay-control,
+.combat-tracker .combatant.udt-enhanced-combatant .udt-delay-badge,
+#combat-tracker .combatant.udt-enhanced-combatant .udt-delay-badge,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .udt-delay-badge {
+  left: 0 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+/* Effect zone — lower dedicated row, below markers and HP. */
+.combat-tracker .combatant.udt-enhanced-combatant .token-effects,
+#combat-tracker .combatant.udt-enhanced-combatant .token-effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .token-effects,
+.combat-tracker .combatant.udt-enhanced-combatant .effects,
+#combat-tracker .combatant.udt-enhanced-combatant .effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .effects,
+.combat-tracker .combatant.udt-enhanced-combatant .status-effects,
+#combat-tracker .combatant.udt-enhanced-combatant .status-effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .status-effects,
+.combat-tracker .combatant.udt-enhanced-combatant .token-name .token-effects,
+#combat-tracker .combatant.udt-enhanced-combatant .token-name .token-effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .token-name .token-effects,
+.combat-tracker .combatant.udt-enhanced-combatant .token-name .effects,
+#combat-tracker .combatant.udt-enhanced-combatant .token-name .effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .token-name .effects,
+.combat-tracker .combatant.udt-enhanced-combatant .token-name .status-effects,
+#combat-tracker .combatant.udt-enhanced-combatant .token-name .status-effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .token-name .status-effects {
+  position: absolute !important;
+  left: 0 !important;
+  right: calc(var(--udt-right-panel-width, 126px) + 8px) !important;
+  top: 49px !important;
+  bottom: auto !important;
+  z-index: 7 !important;
+  display: flex !important;
+  flex-flow: row nowrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 2px !important;
+  height: 18px !important;
+  min-height: 18px !important;
+  max-height: 18px !important;
+  width: auto !important;
+  max-width: none !important;
+  overflow: visible !important;
+  line-height: 0 !important;
+  pointer-events: auto !important;
+}
+
+/* When an effect container is not inside .token-name, anchor it from the row itself. */
+.combat-tracker .combatant.udt-enhanced-combatant > .token-effects,
+#combat-tracker .combatant.udt-enhanced-combatant > .token-effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant > .token-effects,
+.combat-tracker .combatant.udt-enhanced-combatant > .effects,
+#combat-tracker .combatant.udt-enhanced-combatant > .effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant > .effects,
+.combat-tracker .combatant.udt-enhanced-combatant > .status-effects,
+#combat-tracker .combatant.udt-enhanced-combatant > .status-effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant > .status-effects {
+  left: 58px !important;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant .token-effects img,
+#combat-tracker .combatant.udt-enhanced-combatant .token-effects img,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .token-effects img,
+.combat-tracker .combatant.udt-enhanced-combatant .effects img,
+#combat-tracker .combatant.udt-enhanced-combatant .effects img,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .effects img,
+.combat-tracker .combatant.udt-enhanced-combatant .status-effects img,
+#combat-tracker .combatant.udt-enhanced-combatant .status-effects img,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .status-effects img,
+.combat-tracker .combatant.udt-enhanced-combatant .token-effects > *,
+#combat-tracker .combatant.udt-enhanced-combatant .token-effects > *,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .token-effects > *,
+.combat-tracker .combatant.udt-enhanced-combatant .effects > *,
+#combat-tracker .combatant.udt-enhanced-combatant .effects > *,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .effects > *,
+.combat-tracker .combatant.udt-enhanced-combatant .status-effects > *,
+#combat-tracker .combatant.udt-enhanced-combatant .status-effects > *,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .status-effects > * {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+  min-height: 16px !important;
+  max-width: 16px !important;
+  max-height: 16px !important;
+  flex: 0 0 16px !important;
+  margin: 0 1px 0 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  object-fit: contain !important;
+}
+
+/* v1.3.15: only move markers left and bring the lower effect row back inside the combatant row. */
+.combat-tracker .combatant.udt-enhanced-combatant .combatant-controls,
+#combat-tracker .combatant.udt-enhanced-combatant .combatant-controls,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .combatant-controls {
+  left: 48px !important;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant .token-effects,
+#combat-tracker .combatant.udt-enhanced-combatant .token-effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .token-effects,
+.combat-tracker .combatant.udt-enhanced-combatant .effects,
+#combat-tracker .combatant.udt-enhanced-combatant .effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .effects,
+.combat-tracker .combatant.udt-enhanced-combatant .status-effects,
+#combat-tracker .combatant.udt-enhanced-combatant .status-effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .status-effects,
+.combat-tracker .combatant.udt-enhanced-combatant .token-name .token-effects,
+#combat-tracker .combatant.udt-enhanced-combatant .token-name .token-effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .token-name .token-effects,
+.combat-tracker .combatant.udt-enhanced-combatant .token-name .effects,
+#combat-tracker .combatant.udt-enhanced-combatant .token-name .effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .token-name .effects,
+.combat-tracker .combatant.udt-enhanced-combatant .token-name .status-effects,
+#combat-tracker .combatant.udt-enhanced-combatant .token-name .status-effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .token-name .status-effects {
+  top: 43px !important;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant > .token-effects,
+#combat-tracker .combatant.udt-enhanced-combatant > .token-effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant > .token-effects,
+.combat-tracker .combatant.udt-enhanced-combatant > .effects,
+#combat-tracker .combatant.udt-enhanced-combatant > .effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant > .effects,
+.combat-tracker .combatant.udt-enhanced-combatant > .status-effects,
+#combat-tracker .combatant.udt-enhanced-combatant > .status-effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant > .status-effects {
+  left: 58px !important;
+}
+
+
+/* v1.3.16: only adjust requested layout pieces.
+   Markers go much farther left; effects move back up into the combatant row. */
+.combat-tracker .combatant.udt-enhanced-combatant .token-name .combatant-controls,
+#combat-tracker .combatant.udt-enhanced-combatant .token-name .combatant-controls,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .token-name .combatant-controls {
+  left: 0 !important;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant > .combatant-controls,
+#combat-tracker .combatant.udt-enhanced-combatant > .combatant-controls,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant > .combatant-controls {
+  left: 48px !important;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant .token-effects,
+#combat-tracker .combatant.udt-enhanced-combatant .token-effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .token-effects,
+.combat-tracker .combatant.udt-enhanced-combatant .effects,
+#combat-tracker .combatant.udt-enhanced-combatant .effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .effects,
+.combat-tracker .combatant.udt-enhanced-combatant .status-effects,
+#combat-tracker .combatant.udt-enhanced-combatant .status-effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .status-effects,
+.combat-tracker .combatant.udt-enhanced-combatant .token-name .token-effects,
+#combat-tracker .combatant.udt-enhanced-combatant .token-name .token-effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .token-name .token-effects,
+.combat-tracker .combatant.udt-enhanced-combatant .token-name .effects,
+#combat-tracker .combatant.udt-enhanced-combatant .token-name .effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .token-name .effects,
+.combat-tracker .combatant.udt-enhanced-combatant .token-name .status-effects,
+#combat-tracker .combatant.udt-enhanced-combatant .token-name .status-effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .token-name .status-effects {
+  top: 34px !important;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant > .token-effects,
+#combat-tracker .combatant.udt-enhanced-combatant > .token-effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant > .token-effects,
+.combat-tracker .combatant.udt-enhanced-combatant > .effects,
+#combat-tracker .combatant.udt-enhanced-combatant > .effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant > .effects,
+.combat-tracker .combatant.udt-enhanced-combatant > .status-effects,
+#combat-tracker .combatant.udt-enhanced-combatant > .status-effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant > .status-effects {
+  top: 34px !important;
+  left: 58px !important;
+}
+
+
+/* v1.3.17: only the requested corrections.
+   - Marker buttons: same horizontal position, just slightly higher.
+   - Effects: significantly higher so the row stays inside the combatant entry.
+   Everything else intentionally remains unchanged. */
+.combat-tracker .combatant.udt-enhanced-combatant .combatant-controls,
+#combat-tracker .combatant.udt-enhanced-combatant .combatant-controls,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .combatant-controls,
+.combat-tracker .combatant.udt-enhanced-combatant .token-name .combatant-controls,
+#combat-tracker .combatant.udt-enhanced-combatant .token-name .combatant-controls,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .token-name .combatant-controls {
+  top: 24px !important;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant .token-effects,
+#combat-tracker .combatant.udt-enhanced-combatant .token-effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .token-effects,
+.combat-tracker .combatant.udt-enhanced-combatant .effects,
+#combat-tracker .combatant.udt-enhanced-combatant .effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .effects,
+.combat-tracker .combatant.udt-enhanced-combatant .status-effects,
+#combat-tracker .combatant.udt-enhanced-combatant .status-effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .status-effects,
+.combat-tracker .combatant.udt-enhanced-combatant .token-name .token-effects,
+#combat-tracker .combatant.udt-enhanced-combatant .token-name .token-effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .token-name .token-effects,
+.combat-tracker .combatant.udt-enhanced-combatant .token-name .effects,
+#combat-tracker .combatant.udt-enhanced-combatant .token-name .effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .token-name .effects,
+.combat-tracker .combatant.udt-enhanced-combatant .token-name .status-effects,
+#combat-tracker .combatant.udt-enhanced-combatant .token-name .status-effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .token-name .status-effects,
+.combat-tracker .combatant.udt-enhanced-combatant > .token-effects,
+#combat-tracker .combatant.udt-enhanced-combatant > .token-effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant > .token-effects,
+.combat-tracker .combatant.udt-enhanced-combatant > .effects,
+#combat-tracker .combatant.udt-enhanced-combatant > .effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant > .effects,
+.combat-tracker .combatant.udt-enhanced-combatant > .status-effects,
+#combat-tracker .combatant.udt-enhanced-combatant > .status-effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant > .status-effects {
+  top: 27px !important;
+}
+
+
+/* v1.3.18: requested only.
+   - Make the hourglass a little smaller and shift it slightly right.
+   - Move the effect row higher so it sits inside the combatant row.
+   Everything else remains unchanged. */
+.combat-tracker .combatant.udt-enhanced-combatant .udt-delay-control,
+#combat-tracker .combatant.udt-enhanced-combatant .udt-delay-control,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .udt-delay-control,
+.combat-tracker .combatant.udt-enhanced-combatant .udt-delay-badge,
+#combat-tracker .combatant.udt-enhanced-combatant .udt-delay-badge,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .udt-delay-badge {
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  min-height: 30px !important;
+  max-width: 30px !important;
+  max-height: 30px !important;
+  font-size: 20px !important;
+  left: 2px !important;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant .token-effects,
+#combat-tracker .combatant.udt-enhanced-combatant .token-effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .token-effects,
+.combat-tracker .combatant.udt-enhanced-combatant .effects,
+#combat-tracker .combatant.udt-enhanced-combatant .effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .effects,
+.combat-tracker .combatant.udt-enhanced-combatant .status-effects,
+#combat-tracker .combatant.udt-enhanced-combatant .status-effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .status-effects,
+.combat-tracker .combatant.udt-enhanced-combatant .token-name .token-effects,
+#combat-tracker .combatant.udt-enhanced-combatant .token-name .token-effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .token-name .token-effects,
+.combat-tracker .combatant.udt-enhanced-combatant .token-name .effects,
+#combat-tracker .combatant.udt-enhanced-combatant .token-name .effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .token-name .effects,
+.combat-tracker .combatant.udt-enhanced-combatant .token-name .status-effects,
+#combat-tracker .combatant.udt-enhanced-combatant .token-name .status-effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .token-name .status-effects,
+.combat-tracker .combatant.udt-enhanced-combatant > .token-effects,
+#combat-tracker .combatant.udt-enhanced-combatant > .token-effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant > .token-effects,
+.combat-tracker .combatant.udt-enhanced-combatant > .effects,
+#combat-tracker .combatant.udt-enhanced-combatant > .effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant > .effects,
+.combat-tracker .combatant.udt-enhanced-combatant > .status-effects,
+#combat-tracker .combatant.udt-enhanced-combatant > .status-effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant > .status-effects {
+  top: 22px !important;
+}

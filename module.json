@@ -1,0 +1,35 @@
+{
+  "id": "universal-delay-turn",
+  "title": "Universal Delay Turn",
+  "description": "Adds a universal Delay/Return button, compact Combat Enhancements-style HP controls and health rings, drag/drop reordering, target clearing, and quick inline initiative editing to the Combat Tracker for Foundry VTT v11.",
+  "version": "1.3.18",
+  "compatibility": {
+    "minimum": "11",
+    "verified": "11",
+    "maximum": "11"
+  },
+  "authors": [
+    {
+      "name": "ChatGPT for Benedict Marco"
+    }
+  ],
+  "esmodules": [
+    "scripts/delay-turn.js"
+  ],
+  "styles": [
+    "styles/delay-turn.css"
+  ],
+  "languages": [
+    {
+      "lang": "ru",
+      "name": "Русский",
+      "path": "lang/ru.json"
+    },
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    }
+  ],
+  "socket": true
+}
