@@ -370,9 +370,13 @@
 .udt-image-wrapper {
   position: relative;
   display: inline-block;
-  width: var(--udt-image-width, auto);
-  height: var(--udt-image-height, auto);
-  flex: 0 0 var(--udt-image-width, auto);
+  width: var(--udt-image-width, 36px);
+  height: var(--udt-image-height, 36px);
+  min-width: var(--udt-image-width, 36px);
+  max-width: var(--udt-image-width, 36px);
+  min-height: var(--udt-image-height, 36px);
+  max-height: var(--udt-image-height, 36px);
+  flex: 0 0 var(--udt-image-width, 36px);
   border-radius: 50%;
   overflow: visible;
   line-height: 0;
@@ -449,6 +453,12 @@
 .udt-image-wrapper .token-image,
 .udt-image-wrapper img {
   border-radius: 50%;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: cover !important;
 }
 
 .udt-health-ring {
@@ -1036,4 +1046,668 @@
 #combat-tracker .combatant.udt-enhanced-combatant > .status-effects,
 #sidebar #combat-tracker .combatant.udt-enhanced-combatant > .status-effects {
   top: 22px !important;
+}
+
+
+/* v1.3.19: requested only.
+   - Slightly thicker portrait HP ring.
+   - Center initiative text inside its editable field. */
+.combat-tracker .combatant.udt-enhanced-combatant .udt-health-ring,
+#combat-tracker .combatant.udt-enhanced-combatant .udt-health-ring,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .udt-health-ring {
+  inset: -3px !important;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px)) !important;
+  mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px)) !important;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant .udt-panel-initiative-editor,
+#combat-tracker .combatant.udt-enhanced-combatant .udt-panel-initiative-editor,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .udt-panel-initiative-editor {
+  justify-content: center !important;
+  text-align: center !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+
+/* v1.3.20: requested only.
+   Make the portrait HP ring just a little less thick than v1.3.19. */
+.combat-tracker .combatant.udt-enhanced-combatant .udt-health-ring,
+#combat-tracker .combatant.udt-enhanced-combatant .udt-health-ring,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant .udt-health-ring {
+  inset: -2.5px !important;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)) !important;
+  mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)) !important;
+}
+
+
+/* v1.3.21: before initiative is rolled, show only the native roll button and the portrait HP ring. */
+.combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-name h4,
+#combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-name h4,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-name h4,
+.combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .combatant-controls,
+#combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .combatant-controls,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .combatant-controls,
+.combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-resource,
+#combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-resource,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-resource,
+.combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .combatant-resource,
+#combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .combatant-resource,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .combatant-resource,
+.combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .udt-right-panel,
+#combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .udt-right-panel,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .udt-right-panel,
+.combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .udt-hp-panel,
+#combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .udt-hp-panel,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .udt-hp-panel,
+.combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-effects,
+#combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-effects,
+.combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .effects,
+#combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .effects,
+.combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .status-effects,
+#combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .status-effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .status-effects {
+  display: none !important;
+  visibility: hidden !important;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-initiative,
+#combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-initiative,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-initiative,
+.combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-initiative *,
+#combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-initiative *,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-initiative * {
+  display: inline-flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-initiative,
+#combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-initiative,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-initiative {
+  position: absolute !important;
+  right: 12px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  z-index: 12 !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-name,
+#combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-name,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-name {
+  pointer-events: auto !important;
+}
+
+
+/* v1.3.22: clearer drag destination field and detached Combat Tracker sizing. */
+.combat-tracker .combatant.udt-drop-before::before,
+#combat-tracker .combatant.udt-drop-before::before,
+#sidebar #combat-tracker .combatant.udt-drop-before::before,
+.combat-tracker .combatant.udt-drop-after::after,
+#combat-tracker .combatant.udt-drop-after::after,
+#sidebar #combat-tracker .combatant.udt-drop-after::after {
+  content: attr(data-udt-drop-label);
+  position: absolute !important;
+  left: 8px !important;
+  right: 8px !important;
+  height: 16px !important;
+  border: 1px solid rgba(255, 211, 107, 0.95) !important;
+  border-radius: 4px !important;
+  background: rgba(255, 180, 40, 0.25) !important;
+  color: var(--color-text-light-highlight, #f0f0e0) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 10px !important;
+  line-height: 16px !important;
+  font-weight: 700 !important;
+  text-shadow: 0 0 4px #000 !important;
+  box-shadow: 0 0 8px rgba(255, 180, 40, 0.35), inset 0 0 8px rgba(0, 0, 0, 0.35) !important;
+  pointer-events: none !important;
+  z-index: 40 !important;
+}
+
+.combat-tracker .combatant.udt-drop-before::before,
+#combat-tracker .combatant.udt-drop-before::before,
+#sidebar #combat-tracker .combatant.udt-drop-before::before {
+  top: -8px !important;
+}
+
+.combat-tracker .combatant.udt-drop-after::after,
+#combat-tracker .combatant.udt-drop-after::after,
+#sidebar #combat-tracker .combatant.udt-drop-after::after {
+  bottom: -8px !important;
+}
+
+.app.window-app.udt-detached-combat-tracker,
+.window-app.udt-detached-combat-tracker {
+  min-height: 180px !important;
+  max-height: calc(100vh - 12px) !important;
+  overflow: hidden !important;
+}
+
+.app.window-app.udt-detached-combat-tracker .window-content,
+.window-app.udt-detached-combat-tracker .window-content {
+  overflow: hidden !important;
+  padding-bottom: 8px !important;
+}
+
+.app.window-app.udt-detached-combat-tracker #combat-tracker,
+.window-app.udt-detached-combat-tracker #combat-tracker {
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  scrollbar-width: thin;
+}
+
+.app.window-app.udt-detached-combat-tracker #combat-tracker .directory-list,
+.window-app.udt-detached-combat-tracker #combat-tracker .directory-list {
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  scrollbar-width: thin;
+}
+
+.app.window-app.udt-detached-combat-tracker.udt-detached-resizable,
+.window-app.udt-detached-combat-tracker.udt-detached-resizable {
+  resize: vertical;
+}
+
+.udt-detached-resize-handle {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 9px;
+  cursor: ns-resize;
+  z-index: 1000;
+  background: linear-gradient(to top, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0));
+}
+
+.udt-detached-resize-handle:hover,
+body.udt-resizing-detached-tracker .udt-detached-resize-handle {
+  background: linear-gradient(to top, rgba(255, 211, 107, 0.28), rgba(255, 211, 107, 0));
+}
+
+body.udt-resizing-detached-tracker {
+  cursor: ns-resize !important;
+  user-select: none !important;
+}
+
+
+/* v1.3.23: drag preview ghost and detached tracker polish. */
+.combat-tracker .combatant.udt-drop-ghost,
+#combat-tracker .combatant.udt-drop-ghost,
+#sidebar #combat-tracker .combatant.udt-drop-ghost {
+  opacity: 0.42 !important;
+  filter: saturate(0.85) brightness(1.18) !important;
+  border: 1px dashed rgba(255, 211, 107, 0.92) !important;
+  box-shadow: inset 0 0 16px rgba(255, 211, 107, 0.28), 0 0 10px rgba(255, 211, 107, 0.25) !important;
+  background: rgba(255, 211, 107, 0.10) !important;
+  pointer-events: none !important;
+  cursor: grabbing !important;
+}
+
+.combat-tracker .combatant.udt-drop-ghost *,
+#combat-tracker .combatant.udt-drop-ghost *,
+#sidebar #combat-tracker .combatant.udt-drop-ghost * {
+  pointer-events: none !important;
+}
+
+.combat-tracker .combatant.udt-dragging,
+#combat-tracker .combatant.udt-dragging,
+#sidebar #combat-tracker .combatant.udt-dragging {
+  opacity: 0.18 !important;
+}
+
+.app.window-app.udt-detached-combat-tracker #combat-tracker,
+.window-app.udt-detached-combat-tracker #combat-tracker,
+.app.window-app.udt-detached-combat-tracker #combat-tracker .directory-list,
+.window-app.udt-detached-combat-tracker #combat-tracker .directory-list {
+  scrollbar-width: thin;
+}
+
+/* v1.3.24: drag preview and detached tracker overflow fixes. */
+.combat-tracker .combatant.udt-drop-ghost,
+#combat-tracker .combatant.udt-drop-ghost,
+#sidebar #combat-tracker .combatant.udt-drop-ghost {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 0.46 !important;
+  min-height: 70px !important;
+  height: 70px !important;
+  pointer-events: none !important;
+  outline: 1px dashed rgba(255, 211, 107, 0.95) !important;
+  outline-offset: -2px !important;
+  background: rgba(255, 211, 107, 0.12) !important;
+}
+
+.app.window-app.udt-detached-combat-tracker #combat-tracker,
+.window-app.udt-detached-combat-tracker #combat-tracker,
+.app.window-app.udt-detached-combat-tracker #combat-tracker .directory-list,
+.window-app.udt-detached-combat-tracker #combat-tracker .directory-list {
+  overflow-y: hidden !important;
+  overflow-x: hidden !important;
+}
+
+
+/* v1.3.27: keep all combatant row information visible before initiative is rolled;
+   only replace the initiative number with a roll button. */
+.combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-name h4,
+#combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-name h4,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-name h4 {
+  display: block !important;
+  visibility: visible !important;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .combatant-controls,
+#combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .combatant-controls,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .combatant-controls {
+  display: flex !important;
+  visibility: visible !important;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-resource,
+#combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-resource,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-resource,
+.combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .combatant-resource,
+#combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .combatant-resource,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .combatant-resource,
+.combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .udt-right-panel,
+#combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .udt-right-panel,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .udt-right-panel,
+.combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .udt-hp-panel,
+#combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .udt-hp-panel,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .udt-hp-panel {
+  display: inline-flex !important;
+  visibility: visible !important;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-effects,
+#combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-effects,
+.combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .effects,
+#combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .effects,
+.combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .status-effects,
+#combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .status-effects,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .status-effects {
+  display: flex !important;
+  visibility: visible !important;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-initiative,
+#combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-initiative,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-initiative,
+.combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-initiative *,
+#combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-initiative *,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-initiative * {
+  display: none !important;
+  visibility: hidden !important;
+}
+
+.udt-init-roll-control {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 45px !important;
+  min-width: 45px !important;
+  max-width: 45px !important;
+  height: 30px !important;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--color-text-light-highlight, #f0f0e0);
+  font-size: 18px !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+}
+
+.udt-init-roll-control:hover {
+  border-color: rgba(255, 255, 255, 0.45);
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.2);
+}
+
+
+/* v1.3.28: requested only.
+   - Detached Combat Tracker: leave native Foundry pop-out sizing/scroll behavior,
+     like Combat Enhancements does.
+   - Before initiative is rolled, use Foundry's native roll initiative control
+     instead of the custom die button. */
+.app.window-app.udt-detached-combat-tracker,
+.window-app.udt-detached-combat-tracker {
+  height: unset;
+  min-height: unset;
+}
+
+.app.window-app.udt-detached-combat-tracker > .window-content,
+.window-app.udt-detached-combat-tracker > .window-content,
+.app.window-app.udt-detached-combat-tracker #combat-tracker,
+.window-app.udt-detached-combat-tracker #combat-tracker,
+.app.window-app.udt-detached-combat-tracker #combat-tracker .directory-list,
+.window-app.udt-detached-combat-tracker #combat-tracker .directory-list {
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-initiative,
+#combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-initiative,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-initiative {
+  display: flex !important;
+  visibility: visible !important;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-initiative *,
+#combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-initiative *,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-initiative * {
+  display: revert !important;
+  visibility: visible !important;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-initiative .combatant-control,
+#combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-initiative .combatant-control,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-initiative .combatant-control {
+  display: inline-block !important;
+}
+
+
+/* v1.3.29: requested only.
+   - Before initiative is rolled, move the module HP block well left of Foundry's native roll button.
+   - Let JS own detached tracker height again, while keeping scrollbars hidden until needed. */
+.combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled > .udt-right-panel,
+#combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled > .udt-right-panel,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled > .udt-right-panel {
+  right: 58px !important;
+}
+
+.app.window-app.udt-detached-combat-tracker,
+.window-app.udt-detached-combat-tracker {
+  height: var(--udt-detached-height, auto);
+  min-height: var(--udt-detached-height, auto);
+}
+
+.app.window-app.udt-detached-combat-tracker > .window-content,
+.window-app.udt-detached-combat-tracker > .window-content,
+.app.window-app.udt-detached-combat-tracker #combat-tracker,
+.window-app.udt-detached-combat-tracker #combat-tracker,
+.app.window-app.udt-detached-combat-tracker #combat-tracker .directory-list,
+.window-app.udt-detached-combat-tracker #combat-tracker .directory-list {
+  scrollbar-gutter: stable;
+}
+
+
+/* v1.3.30: detached tracker list height is managed by JS so the bottom combat controls stay visible. */
+.app.window-app.udt-detached-combat-tracker,
+.window-app.udt-detached-combat-tracker {
+  height: var(--udt-detached-height, auto) !important;
+  min-height: var(--udt-detached-height, auto) !important;
+  max-height: var(--udt-detached-height, none) !important;
+}
+
+.app.window-app.udt-detached-combat-tracker #combat-tracker,
+.window-app.udt-detached-combat-tracker #combat-tracker {
+  overflow: hidden !important;
+}
+
+.app.window-app.udt-detached-combat-tracker #combat-tracker .directory-list,
+.window-app.udt-detached-combat-tracker #combat-tracker .directory-list {
+  overflow-x: hidden !important;
+}
+
+
+/* v1.3.31: requested only.
+   Move the native roll-initiative die to the same horizontal lane as the rolled initiative value. */
+.combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-initiative,
+#combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-initiative,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-initiative {
+  position: absolute !important;
+  right: 4px !important;
+  top: 36px !important;
+  transform: translateY(-50%) !important;
+  width: 45px !important;
+  min-width: 45px !important;
+  max-width: 45px !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  max-height: 30px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  z-index: 10 !important;
+}
+
+.combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-initiative .combatant-control,
+#combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-initiative .combatant-control,
+#sidebar #combat-tracker .combatant.udt-enhanced-combatant.udt-unrolled .token-initiative .combatant-control {
+  margin: 0 auto !important;
+}
+
+
+/* v1.3.32: requested only.
+   - Detached tracker: show a scrollbar only when JS marks the list as too tall.
+   - Drag preview ghost accepts the drop, so the yellow line is not required. */
+.app.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker .directory-list,
+.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker .directory-list {
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+
+.app.window-app.udt-detached-combat-tracker:not(.udt-detached-needs-scroll) #combat-tracker .directory-list,
+.window-app.udt-detached-combat-tracker:not(.udt-detached-needs-scroll) #combat-tracker .directory-list {
+  overflow-y: hidden !important;
+  overflow-x: hidden !important;
+}
+
+.combat-tracker .combatant.udt-drop-ghost,
+#combat-tracker .combatant.udt-drop-ghost,
+#sidebar #combat-tracker .combatant.udt-drop-ghost {
+  pointer-events: auto !important;
+}
+
+
+/* v1.3.33: requested only.
+   - Detached tracker: show a real scrollbar on the tracker/list when there are more actors than fit.
+   - Drag preview ghost can receive the drop anywhere over the previewed placement. */
+.app.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker,
+.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker,
+.app.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker.directory-list,
+.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker.directory-list,
+.app.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker ol,
+.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker ol,
+.app.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker ul,
+.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker ul,
+.app.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker .directory-list,
+.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker .directory-list {
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  scrollbar-width: thin !important;
+  scrollbar-gutter: stable !important;
+}
+
+.app.window-app.udt-detached-combat-tracker:not(.udt-detached-needs-scroll) #combat-tracker,
+.window-app.udt-detached-combat-tracker:not(.udt-detached-needs-scroll) #combat-tracker,
+.app.window-app.udt-detached-combat-tracker:not(.udt-detached-needs-scroll) #combat-tracker ol,
+.window-app.udt-detached-combat-tracker:not(.udt-detached-needs-scroll) #combat-tracker ol,
+.app.window-app.udt-detached-combat-tracker:not(.udt-detached-needs-scroll) #combat-tracker ul,
+.window-app.udt-detached-combat-tracker:not(.udt-detached-needs-scroll) #combat-tracker ul,
+.app.window-app.udt-detached-combat-tracker:not(.udt-detached-needs-scroll) #combat-tracker .directory-list,
+.window-app.udt-detached-combat-tracker:not(.udt-detached-needs-scroll) #combat-tracker .directory-list {
+  overflow-y: hidden !important;
+  overflow-x: hidden !important;
+}
+
+.combat-tracker .combatant.udt-drop-ghost,
+#combat-tracker .combatant.udt-drop-ghost,
+#sidebar #combat-tracker .combatant.udt-drop-ghost {
+  pointer-events: auto !important;
+}
+
+
+/* v1.3.34: requested fixes only.
+   - Ensure the detached tracker window is detected even if Foundry does not expose app.popOut.
+   - When scrolling is needed, force the real scroll container to show a vertical scrollbar. */
+.app.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll > .window-content,
+.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll > .window-content {
+  overflow: hidden !important;
+}
+
+.app.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker,
+.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker,
+.app.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker .directory-list,
+.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker .directory-list,
+.app.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker ol,
+.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker ol,
+.app.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker ul,
+.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker ul {
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  scrollbar-gutter: stable !important;
+}
+
+.app.window-app.udt-detached-combat-tracker:not(.udt-detached-needs-scroll) #combat-tracker,
+.window-app.udt-detached-combat-tracker:not(.udt-detached-needs-scroll) #combat-tracker,
+.app.window-app.udt-detached-combat-tracker:not(.udt-detached-needs-scroll) #combat-tracker .directory-list,
+.window-app.udt-detached-combat-tracker:not(.udt-detached-needs-scroll) #combat-tracker .directory-list,
+.app.window-app.udt-detached-combat-tracker:not(.udt-detached-needs-scroll) #combat-tracker ol,
+.window-app.udt-detached-combat-tracker:not(.udt-detached-needs-scroll) #combat-tracker ol,
+.app.window-app.udt-detached-combat-tracker:not(.udt-detached-needs-scroll) #combat-tracker ul,
+.window-app.udt-detached-combat-tracker:not(.udt-detached-needs-scroll) #combat-tracker ul {
+  overflow-y: hidden !important;
+  overflow-x: hidden !important;
+}
+
+
+/* v1.3.35: detached tracker scrollbar fallback.
+   If the detached combat tracker needs scrolling, allow the real window content to scroll too,
+   because some Foundry v11/system layouts do not expose a separate .directory-list scroll container. */
+.app.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll > .window-content,
+.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll > .window-content,
+.app.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll .window-content,
+.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll .window-content {
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  scrollbar-width: thin !important;
+  scrollbar-gutter: stable !important;
+}
+
+.app.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker,
+.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker,
+.app.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker .directory-list,
+.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker .directory-list,
+.app.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker ol,
+.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker ol,
+.app.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker ul,
+.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker ul {
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  scrollbar-width: thin !important;
+  scrollbar-gutter: stable !important;
+}
+
+
+/* v1.3.36: stronger detached tracker scrollbar fix.
+   JS assigns exact heights; these rules make sure the browser draws the scroll container. */
+.app.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll,
+.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll {
+  overflow: hidden !important;
+}
+
+.app.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll > .window-content,
+.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll > .window-content {
+  overflow-x: hidden !important;
+  scrollbar-width: thin !important;
+  scrollbar-gutter: stable !important;
+}
+
+.app.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker .directory-list,
+.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker .directory-list,
+.app.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker ol,
+.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker ol,
+.app.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker ul,
+.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker ul {
+  overflow-y: scroll !important;
+  overflow-x: hidden !important;
+  scrollbar-width: thin !important;
+  scrollbar-gutter: stable !important;
+}
+
+
+/* v1.3.37: requested fixes only.
+   - Detached combat tracker: make the window content itself a reliable scroll container
+     when JS marks the tracker as needing scroll.
+   - No visual drop preview when hovering the dragged combatant over itself. */
+.app.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll > .window-content,
+.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll > .window-content,
+.app.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll .window-content,
+.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll .window-content,
+.app.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker,
+.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker,
+.app.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker .directory-list,
+.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker .directory-list,
+.app.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker ol,
+.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker ol,
+.app.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker ul,
+.window-app.udt-detached-combat-tracker.udt-detached-needs-scroll #combat-tracker ul {
+  overflow-y: scroll !important;
+  overflow-x: hidden !important;
+  scrollbar-width: thin !important;
+  scrollbar-gutter: stable !important;
+}
+
+/* Browser-window / alternate pop-out fallback: any non-sidebar Foundry window that contains the combat tracker may scroll naturally. */
+body > .app.window-app:has(#combat-tracker) > .window-content,
+body > .window-app:has(#combat-tracker) > .window-content {
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+
+
+/* v1.3.42: requested only.
+   Keep detached Combat Tracker from growing below the viewport; let its content scroll when needed. */
+.udt-detached-combat-tracker {
+  max-height: calc(100vh - 8px) !important;
+  overflow: hidden !important;
+}
+
+.udt-detached-combat-tracker > .window-content,
+.udt-detached-combat-tracker .window-content {
+  max-height: var(--udt-detached-content-max, calc(100vh - 42px)) !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  scrollbar-gutter: stable !important;
+}
+
+
+/* v1.3.43: only detached tracker scrolling and no-op drag preview guard. */
+.udt-detached-combat-tracker {
+  overflow: hidden !important;
+}
+
+.udt-detached-combat-tracker > .window-content,
+.udt-detached-combat-tracker .udt-detached-window-content {
+  overflow-x: hidden !important;
+  scrollbar-gutter: stable !important;
+}
+
+.udt-detached-combat-tracker.udt-detached-needs-scroll > .window-content,
+.udt-detached-combat-tracker.udt-detached-needs-scroll .udt-detached-window-content,
+.udt-detached-combat-tracker.udt-detached-needs-scroll [id="combat-tracker"],
+.udt-detached-combat-tracker.udt-detached-needs-scroll [id="combat-tracker"] .directory-list,
+.udt-detached-combat-tracker.udt-detached-needs-scroll [id="combat-tracker"] ol,
+.udt-detached-combat-tracker.udt-detached-needs-scroll [id="combat-tracker"] ul {
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  scrollbar-gutter: stable !important;
+}
+
+/* v1.3.44: avoid idle animation cost for users who ask the browser to reduce motion. */
+@media (prefers-reduced-motion: reduce) {
+  .udt-delay-control.udt-is-delayed .udt-hourglass-icon,
+  .udt-delay-badge .udt-hourglass-icon {
+    animation: none !important;
+  }
 }

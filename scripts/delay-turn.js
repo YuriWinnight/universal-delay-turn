@@ -4,6 +4,15 @@ const FLAG_DELAYED = "delayed";
 
 let skippingDelayed = false;
 let clearingTargets = false;
+let detachedTrackerAutoSizeTimer = null;
+let detachedTrackerAutoSizeFrame = null;
+let detachedTrackerAutoSizeRequest = { app: null, force: false };
+let detachedTrackerAutoSizeObservers = new WeakMap();
+let combatTrackerRenderFrame = null;
+let rightPanelSpaceFrame = null;
+let rightPanelSpaceQueue = new Map();
+let currentDragPayload = null;
+let currentDropPreview = null;
 
 const localize = (key) => game.i18n.localize(key);
 const getSetting = (key) => game.settings.get(MODULE_ID, key);
@@ -36,6 +45,15 @@ Hooks.once("init", () => {
     config: true,
     type: Boolean,
     default: true
+  });
+
+  game.settings.register(MODULE_ID, "returnBeforeCurrent", {
+    name: "UDT.Settings.ReturnBeforeCurrent.Name",
+    hint: "UDT.Settings.ReturnBeforeCurrent.Hint",
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: false
   });
 
   game.settings.register(MODULE_ID, "showButtonsForPlayers", {
@@ -164,14 +182,28 @@ Hooks.once("init", () => {
     type: Boolean,
     default: false
   });
+
+  game.settings.register(MODULE_ID, "enableDetachedTrackerResize", {
+    name: "UDT.Settings.DetachedTrackerResize.Name",
+    hint: "UDT.Settings.DetachedTrackerResize.Hint",
+    scope: "client",
+    config: true,
+    type: Boolean,
+    default: false
+  });
 });
 
 Hooks.once("ready", () => {
   game.socket.on(SOCKET_NAME, onSocketMessage);
+  document.addEventListener("dragover", onGlobalCombatTrackerDragOver, true);
+  document.addEventListener("drop", onGlobalCombatTrackerDrop, true);
+  window.addEventListener("resize", () => scheduleDetachedCombatTrackerAutoSize({ force: true }));
 });
 
 Hooks.on("renderCombatTracker", (_app, html) => {
   injectCombatTrackerControls(html);
+  configureDetachedCombatTracker(_app, html);
+  scheduleDetachedCombatTrackerAutoSize({ app: _app, force: true });
 });
 
 Hooks.on("updateCombat", (combat, changed) => {
@@ -188,20 +220,496 @@ Hooks.on("updateCombat", (combat, changed) => {
 
 Hooks.on("deleteCombat", () => {
   if (game.user.isGM && getSetting("clearTargetsOnTurnChange")) requestClearTargetsForAll();
-  ui.combat?.render(false);
+  scheduleCombatTrackerRender();
 });
 
-Hooks.on("updateActor", (actor) => {
+Hooks.on("updateActor", (actor, changed) => {
   const combat = game.combat;
   if (!combat) return;
-  if (combat.combatants.some((combatant) => combatant.actor?.id === actor.id)) ui.combat?.render(false);
+  if (!combat.combatants.some((combatant) => combatant.actor?.id === actor.id)) return;
+  if (shouldRefreshCombatTrackerForActorUpdate(actor, changed, combat)) scheduleCombatTrackerRender();
 });
 
-Hooks.on("updateToken", (token) => {
+Hooks.on("updateToken", (token, changed) => {
   const combat = game.combat;
   if (!combat) return;
-  if (combat.combatants.some((combatant) => combatant.token?.id === token.id || combatant.tokenId === token.id)) ui.combat?.render(false);
+  if (!shouldRefreshCombatTrackerForTokenUpdate(changed)) return;
+  if (combat.combatants.some((combatant) => combatant.token?.id === token.id || combatant.tokenId === token.id)) scheduleCombatTrackerRender();
 });
+
+Hooks.on("createCombatant", () => scheduleDetachedCombatTrackerAutoSize({ force: true }));
+Hooks.on("deleteCombatant", () => scheduleDetachedCombatTrackerAutoSize({ force: true }));
+Hooks.on("updateCombatant", () => scheduleDetachedCombatTrackerAutoSize({ force: true }));
+Hooks.on("createCombat", () => scheduleDetachedCombatTrackerAutoSize({ force: true }));
+
+// Match Combat Enhancements in the pop-out tracker aspect: do not manage or resize
+// the detached Combat Tracker window. Foundry keeps its native pop-out behavior.
+
+
+
+function scheduleDetachedCombatTrackerAutoSize({ app = null, force = false } = {}) {
+  if (app) detachedTrackerAutoSizeRequest.app = app;
+  detachedTrackerAutoSizeRequest.force = detachedTrackerAutoSizeRequest.force || force;
+  if (detachedTrackerAutoSizeFrame) return;
+
+  const raf = window.requestAnimationFrame || ((callback) => window.setTimeout(callback, 16));
+  detachedTrackerAutoSizeFrame = raf(() => {
+    detachedTrackerAutoSizeFrame = null;
+    const request = detachedTrackerAutoSizeRequest;
+    detachedTrackerAutoSizeRequest = { app: null, force: false };
+    runDetachedCombatTrackerAutoSize(request);
+
+    window.clearTimeout(detachedTrackerAutoSizeTimer);
+    detachedTrackerAutoSizeTimer = window.setTimeout(() => runDetachedCombatTrackerAutoSize(request), 120);
+  });
+}
+
+function runDetachedCombatTrackerAutoSize({ app = null, force = false } = {}) {
+  window.clearTimeout(detachedTrackerAutoSizeTimer);
+
+  const targets = getDetachedCombatTrackerTargets(app);
+  if (!targets.length) return;
+
+  for (const { app: targetApp, element: appElement } of targets) {
+    autoSizeDetachedCombatTracker(targetApp, appElement, { force });
+  }
+  hardEnforceDetachedCombatTrackerScroll();
+}
+
+function getDetachedCombatTrackerTargets(app = null) {
+  const targets = [];
+  const seen = new Set();
+
+  const add = (candidateApp = null, candidateElement = $()) => {
+    const appElement = candidateElement?.length ? candidateElement : getDetachedCombatTrackerElement(candidateApp);
+    const element = appElement?.[0];
+    if (!element || seen.has(element)) return;
+    if (!appElement.find("#combat-tracker").length) return;
+    const resolvedApp = getDetachedCombatTrackerApp(candidateApp, appElement);
+    if (!resolvedApp?.popOut && !appElement.hasClass("window-app")) return;
+    seen.add(element);
+    targets.push({ app: resolvedApp, element: appElement });
+  };
+
+  if (app?.popOut) add(app, getApplicationElement(app, app.element ?? $()));
+
+  if (ui?.windows) {
+    for (const candidate of Object.values(ui.windows)) {
+      if (!candidate?.popOut) continue;
+      const element = candidate?.element ? $(candidate.element) : $();
+      if (element.length && element.find("#combat-tracker").length) add(candidate, element);
+    }
+  }
+
+  $(document).find(".app.window-app #combat-tracker, .window-app #combat-tracker").each((_i, tracker) => {
+    const appElement = $(tracker).closest(".app.window-app, .window-app");
+    add(null, appElement);
+  });
+
+  return targets;
+}
+
+function getDetachedCombatTrackerApp(app = null, appElement = $()) {
+  if (app?.popOut) return app;
+
+  const element = appElement?.[0];
+  if (element && ui?.windows) {
+    for (const candidate of Object.values(ui.windows)) {
+      const candidateElement = candidate?.element?.[0] ?? candidate?.element;
+      if (!candidate?.popOut || !candidateElement) continue;
+      if (candidateElement === element || candidateElement.contains?.(element)) return candidate;
+    }
+  }
+
+  if (ui.combat?.popOut) return ui.combat;
+  return app ?? ui.combat;
+}
+
+function getDetachedCombatTrackerElement(app = null) {
+  const fromApp = app?.element ? $(app.element) : $();
+  if (fromApp.length && fromApp.hasClass("udt-detached-combat-tracker")) return fromApp;
+  if (fromApp.length && fromApp.hasClass("app") && fromApp.find("#combat-tracker").length && app?.popOut) return fromApp;
+
+  const detached = $(document).find(".app.window-app.udt-detached-combat-tracker, .window-app.udt-detached-combat-tracker").first();
+  if (detached.length) return detached;
+
+  const trackerApp = $(document).find(".app.window-app #combat-tracker, .window-app #combat-tracker").first().closest(".app.window-app, .window-app");
+  return trackerApp.length ? trackerApp : $();
+}
+
+function configureDetachedCombatTracker(app, html) {
+  const appElement = getApplicationElement(app, html);
+  if (!appElement.length) return;
+  if (!app?.popOut && html?.closest?.("#sidebar")?.length) return;
+  if (appElement.closest?.("#sidebar")?.length) return;
+
+  const isDetachedWindow = Boolean(app?.popOut || appElement.hasClass("window-app") || appElement.closest(".window-app").length || appElement.find("#combat-tracker").length);
+  if (!isDetachedWindow) return;
+  if (!appElement.find("#combat-tracker").length) return;
+
+  appElement.addClass("udt-detached-combat-tracker");
+  appElement.toggleClass("udt-detached-resizable", getSetting("enableDetachedTrackerResize"));
+
+  const content = appElement.find(":scope > .window-content").first();
+  const tracker = appElement.find("#combat-tracker").first();
+  content.addClass("udt-detached-window-content");
+  tracker.addClass("udt-detached-tracker");
+
+  if (getSetting("enableDetachedTrackerResize")) ensureDetachedTrackerResizeHandle(app, appElement);
+  else {
+    appElement.find(":scope > .udt-detached-resize-handle").remove();
+    appElement.removeData("udtManualHeight");
+  }
+
+  ensureDetachedTrackerAutoSizeObserver(app, appElement);
+  scheduleDetachedCombatTrackerAutoSize({ app, force: true });
+}
+
+function getApplicationElement(app, html) {
+  let element = app?.element ? $(app.element) : $();
+  if (!element.length || !element.hasClass("app")) element = html.closest(".app.window-app");
+  if (!element.length) element = html.closest(".app");
+  return element;
+}
+
+function autoSizeDetachedCombatTracker(app, appElement, { force = false } = {}) {
+  if (!appElement.length) return;
+  if (!force && appElement.data("udtManualHeight")) return;
+
+  const element = appElement[0];
+  const rect = element.getBoundingClientRect();
+  const header = appElement.find(":scope > .window-header").first();
+  const content = appElement.find(":scope > .window-content").first();
+  const tracker = appElement.find("#combat-tracker").first();
+  if (!content.length || !tracker.length) return;
+
+  const headerHeight = Math.ceil(header[0]?.getBoundingClientRect?.().height || 30);
+  const top = Math.max(0, rect.top || 0);
+  const maxHeight = Math.max(220, Math.floor(window.innerHeight - top - 12));
+  const naturalContentHeight = getDetachedTrackerNaturalContentHeight(appElement);
+  const desiredHeight = Math.max(180, Math.min(maxHeight, headerHeight + naturalContentHeight + 8));
+  const popOutApp = getDetachedCombatTrackerApp(app, appElement);
+
+  setDetachedTrackerHeight(popOutApp, appElement, desiredHeight, { manual: false, naturalContentHeight });
+}
+
+function ensureDetachedTrackerResizeHandle(app, appElement) {
+  let handle = appElement.find(":scope > .udt-detached-resize-handle").first();
+  if (!handle.length) {
+    handle = $(`<div class="udt-detached-resize-handle" title="${localize("UDT.Resize.Handle")}" aria-label="${localize("UDT.Resize.Handle")}"></div>`);
+    appElement.append(handle);
+  }
+
+  if (handle.data("udtResizeBound")) return;
+  handle.data("udtResizeBound", true);
+
+  handle.on("mousedown", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+
+    const startY = event.clientY;
+    const startHeight = Math.ceil(appElement[0]?.getBoundingClientRect?.().height || app.position?.height || 240);
+    appElement.data("udtManualHeight", true);
+    $(document.body).addClass("udt-resizing-detached-tracker");
+
+    const namespace = `.udtDetachedResize.${app.appId ?? "combat"}`;
+    $(document).on(`mousemove${namespace}`, (moveEvent) => {
+      moveEvent.preventDefault();
+      const delta = moveEvent.clientY - startY;
+      setDetachedTrackerHeight(app, appElement, startHeight + delta, { manual: true });
+    });
+
+    $(document).one(`mouseup${namespace}`, () => {
+      $(document).off(namespace);
+      $(document.body).removeClass("udt-resizing-detached-tracker");
+    });
+  });
+}
+
+function ensureDetachedTrackerAutoSizeObserver(app, appElement) {
+  const element = appElement?.[0];
+  if (!element || detachedTrackerAutoSizeObservers.has(element)) return;
+
+  const tracker = appElement.find("#combat-tracker").first();
+  if (!tracker.length || typeof MutationObserver === "undefined") return;
+
+  const observer = new MutationObserver((mutations) => {
+    if (!mutations.some((mutation) => mutation.type === "childList")) return;
+    scheduleDetachedCombatTrackerAutoSize({ app, force: true });
+  });
+  observer.observe(tracker[0], { childList: true, subtree: true });
+  detachedTrackerAutoSizeObservers.set(element, observer);
+}
+
+function setDetachedTrackerHeight(app, appElement, height, { manual = false, naturalContentHeight = null } = {}) {
+  const element = appElement[0];
+  if (!element) return;
+
+  const rect = element.getBoundingClientRect();
+  const top = Math.max(0, rect.top || 0);
+  const maxHeight = Math.max(220, Math.floor(window.innerHeight - top - 12));
+  const nextHeight = Math.max(180, Math.min(maxHeight, Math.round(height)));
+  const popOutApp = getDetachedCombatTrackerApp(app, appElement);
+
+  try {
+    popOutApp?.setPosition?.({ height: nextHeight });
+    if (popOutApp?.position) popOutApp.position.height = nextHeight;
+  } catch (_error) {
+    // The DOM fallback below still applies.
+  }
+
+  element.style.setProperty("height", `${nextHeight}px`, "important");
+  element.style.setProperty("min-height", `${nextHeight}px`, "important");
+  element.style.setProperty("max-height", `${nextHeight}px`, "important");
+  element.style.setProperty("--udt-detached-height", `${nextHeight}px`);
+
+  if (manual) appElement.data("udtManualHeight", true);
+  updateDetachedTrackerScroll(appElement, nextHeight, naturalContentHeight);
+  window.requestAnimationFrame(() => updateDetachedTrackerScroll(appElement, nextHeight, naturalContentHeight));
+}
+
+function getDetachedTrackerLayoutMetrics(appElement) {
+  const content = appElement.find(":scope > .window-content").first();
+  const tracker = appElement.find("#combat-tracker").first();
+  let list = tracker.find(".directory-list, ol, ul").filter((_i, element) => $(element).find(".combatant").length).first();
+  if (!list.length && tracker.length && (tracker.is(".directory-list") || tracker.is("ol") || tracker.is("ul")) && tracker.find(".combatant").length) {
+    list = tracker;
+  }
+
+  const isVisible = (element) => {
+    if (!element) return false;
+    const style = window.getComputedStyle(element);
+    return style.display !== "none" && style.visibility !== "hidden";
+  };
+
+  const outerHeight = (element) => {
+    if (!element || !isVisible(element)) return 0;
+    return Math.ceil($(element).outerHeight(true) || element.getBoundingClientRect?.().height || 0);
+  };
+
+  const contentStyle = content.length ? window.getComputedStyle(content[0]) : null;
+  const trackerStyle = tracker.length ? window.getComputedStyle(tracker[0]) : null;
+  const listStyle = list.length ? window.getComputedStyle(list[0]) : null;
+
+  const contentPadding = contentStyle
+    ? (parseFloat(contentStyle.paddingTop) || 0) + (parseFloat(contentStyle.paddingBottom) || 0)
+    : 0;
+  const trackerPadding = trackerStyle
+    ? (parseFloat(trackerStyle.paddingTop) || 0) + (parseFloat(trackerStyle.paddingBottom) || 0)
+    : 0;
+  const listPadding = listStyle
+    ? (parseFloat(listStyle.paddingTop) || 0) + (parseFloat(listStyle.paddingBottom) || 0)
+    : 0;
+
+  const rows = tracker.length ? tracker.find(".combatant").not(".udt-drop-ghost").toArray().filter(isVisible) : [];
+  const expectedRows = Math.max(rows.length, Number(game.combat?.combatants?.size ?? 0));
+  let rowHeight = 70;
+  let measuredRowsHeight = 0;
+  for (const row of rows) {
+    const h = outerHeight(row);
+    if (h > 0) {
+      measuredRowsHeight += h;
+      rowHeight = Math.max(rowHeight, h);
+    }
+  }
+  const rowsHeight = Math.max(measuredRowsHeight, expectedRows * rowHeight);
+
+  let listExtraHeight = 0;
+  if (list.length) {
+    for (const child of list.children().toArray()) {
+      if (!isVisible(child)) continue;
+      if ($(child).hasClass("combatant") || $(child).find(".combatant").length) continue;
+      listExtraHeight += outerHeight(child);
+    }
+  }
+
+  let trackerNonListHeight = 0;
+  if (tracker.length) {
+    for (const child of tracker.children().toArray()) {
+      if (!isVisible(child)) continue;
+      if (list.length && child === list[0]) continue;
+      if ($(child).hasClass("combatant") || $(child).find(".combatant").length) continue;
+      trackerNonListHeight += outerHeight(child);
+    }
+  }
+
+  let contentNonTrackerHeight = 0;
+  if (content.length) {
+    for (const child of content.children().toArray()) {
+      if (!isVisible(child)) continue;
+      if (tracker.length && child === tracker[0]) continue;
+      contentNonTrackerHeight += outerHeight(child);
+    }
+  }
+
+  const listNaturalHeight = rowsHeight + listExtraHeight + listPadding;
+  const trackerNaturalHeight = trackerNonListHeight + trackerPadding + listNaturalHeight;
+  const contentNaturalHeight = contentNonTrackerHeight + contentPadding + trackerNaturalHeight + 4;
+
+  return {
+    content,
+    tracker,
+    list,
+    rowsHeight,
+    listExtraHeight,
+    trackerNonListHeight,
+    contentNonTrackerHeight,
+    contentPadding,
+    trackerPadding,
+    listPadding,
+    rowHeight: Math.ceil(rowHeight),
+    expectedRows,
+    listNaturalHeight: Math.ceil(listNaturalHeight),
+    trackerNaturalHeight: Math.ceil(trackerNaturalHeight),
+    contentNaturalHeight: Math.max(180, Math.ceil(contentNaturalHeight))
+  };
+}
+
+function getDetachedTrackerNaturalContentHeight(appElement) {
+  return getDetachedTrackerLayoutMetrics(appElement).contentNaturalHeight;
+}
+
+function getDetachedTrackerNonTrackerContentHeight(appElement) {
+  return getDetachedTrackerLayoutMetrics(appElement).contentNonTrackerHeight;
+}
+
+function updateDetachedTrackerScroll(appElement, appHeight = null, naturalContentHeight = null) {
+  const header = appElement.find(":scope > .window-header").first();
+  const metrics = getDetachedTrackerLayoutMetrics(appElement);
+  const { content, tracker, list } = metrics;
+  if (!content.length || !tracker.length) return;
+
+  const headerHeight = Math.ceil(header[0]?.getBoundingClientRect?.().height || 30);
+  const height = appHeight ?? Math.ceil(appElement[0]?.getBoundingClientRect?.().height || 240);
+  const availableContent = Math.max(120, height - headerHeight);
+  const natural = naturalContentHeight ?? metrics.contentNaturalHeight;
+
+  const trackerAvailable = Math.max(80, availableContent - metrics.contentNonTrackerHeight - metrics.contentPadding);
+  const listAvailable = Math.max(40, trackerAvailable - metrics.trackerNonListHeight - metrics.trackerPadding);
+  const rowsThatFit = Math.max(1, Math.floor((listAvailable - metrics.listExtraHeight - metrics.listPadding) / Math.max(1, metrics.rowHeight || 70)));
+  const needsScroll = natural > availableContent + 2
+    || metrics.listNaturalHeight > listAvailable + 2
+    || metrics.trackerNaturalHeight > trackerAvailable + 2
+    || metrics.expectedRows > rowsThatFit;
+
+  appElement.toggleClass("udt-detached-needs-scroll", needsScroll);
+
+  content[0].style.setProperty("height", `${availableContent}px`, "important");
+  content[0].style.setProperty("max-height", `${availableContent}px`, "important");
+  content[0].style.setProperty("overflow-x", "hidden", "important");
+  content[0].style.setProperty("overflow-y", needsScroll ? "scroll" : "hidden", "important");
+  content[0].style.setProperty("scrollbar-gutter", needsScroll ? "stable" : "auto", "important");
+
+  tracker[0].style.setProperty("height", `${trackerAvailable}px`, "important");
+  tracker[0].style.setProperty("max-height", `${trackerAvailable}px`, "important");
+  tracker[0].style.setProperty("overflow-y", needsScroll ? "scroll" : "hidden", "important");
+  tracker[0].style.setProperty("overflow-x", "hidden", "important");
+  tracker[0].style.setProperty("scrollbar-gutter", needsScroll ? "stable" : "auto", "important");
+
+  if (list.length) {
+    const listHeight = needsScroll ? listAvailable : Math.min(metrics.listNaturalHeight, listAvailable);
+    const roundedListHeight = Math.max(40, Math.ceil(listHeight));
+    list[0].style.setProperty("height", `${roundedListHeight}px`, "important");
+    list[0].style.setProperty("max-height", `${roundedListHeight}px`, "important");
+    list[0].style.setProperty("overflow-y", needsScroll ? "scroll" : "hidden", "important");
+    list[0].style.setProperty("overflow-x", "hidden", "important");
+    list[0].style.setProperty("scrollbar-gutter", needsScroll ? "stable" : "auto", "important");
+  }
+}
+
+
+function hardEnforceDetachedCombatTrackerScroll() {
+  const seen = new Set();
+  const trackers = Array.from(document.querySelectorAll("[id='combat-tracker']"))
+    .filter((tracker) => tracker && !tracker.closest?.("#sidebar"));
+
+  for (const trackerElement of trackers) {
+    const appElement = trackerElement.closest?.(".app.window-app, .window-app, .app")
+      ?? trackerElement.closest?.(".window-content")?.parentElement;
+    if (!appElement || seen.has(appElement)) continue;
+    seen.add(appElement);
+    hardEnforceDetachedCombatTrackerWindow($(appElement), $(trackerElement));
+  }
+}
+
+function hardEnforceDetachedCombatTrackerWindow(appElement, trackerOverride = $()) {
+  const element = appElement?.[0];
+  if (!element) return;
+
+  const tracker = trackerOverride?.length
+    ? trackerOverride
+    : appElement.find("[id='combat-tracker']").filter((_i, trackerElement) => !trackerElement.closest?.("#sidebar")).first();
+
+  if (!tracker.length) return;
+
+  const content = appElement.find(":scope > .window-content").first().length
+    ? appElement.find(":scope > .window-content").first()
+    : $(tracker[0]?.closest?.(".window-content"));
+
+  if (!content.length) return;
+
+  appElement.addClass("udt-detached-combat-tracker");
+  content.addClass("udt-detached-window-content");
+  tracker.addClass("udt-detached-tracker");
+
+  const header = appElement.find(":scope > .window-header").first();
+  const headerHeight = Math.ceil(header[0]?.getBoundingClientRect?.().height || 30);
+  const rect = element.getBoundingClientRect();
+  const top = Math.max(0, Math.ceil(rect.top || 0));
+  const viewportHeight = Math.max(240, Math.floor(window.innerHeight || document.documentElement.clientHeight || 720));
+  const maxAppHeight = Math.max(220, viewportHeight - top - 8);
+  const maxContentHeight = Math.max(120, maxAppHeight - headerHeight);
+
+  const rows = tracker.find(".combatant").not(".udt-drop-ghost").toArray()
+    .filter((row) => {
+      const style = window.getComputedStyle(row);
+      return style.display !== "none" && style.visibility !== "hidden";
+    });
+
+  let measuredRowsHeight = 0;
+  let rowHeight = 70;
+  for (const row of rows) {
+    const h = Math.ceil($(row).outerHeight(true) || row.getBoundingClientRect?.().height || 0);
+    if (h > 0) {
+      measuredRowsHeight += h;
+      rowHeight = Math.max(rowHeight, h);
+    }
+  }
+
+  const expectedRows = Math.max(rows.length, Number(game.combat?.combatants?.size ?? 0));
+  const rowsHeight = Math.max(measuredRowsHeight, expectedRows * rowHeight);
+
+  const contentScrollHeight = Math.ceil(content[0].scrollHeight || 0);
+  const trackerScrollHeight = Math.ceil(tracker[0].scrollHeight || 0);
+  const naturalHeight = Math.max(contentScrollHeight, trackerScrollHeight, rowsHeight + 80);
+  const needsScroll = naturalHeight > maxContentHeight + 2 || (rect.bottom || 0) > viewportHeight - 8;
+
+  element.style.setProperty("max-height", `${maxAppHeight}px`, "important");
+  element.style.setProperty("overflow", "hidden", "important");
+  element.style.setProperty("--udt-detached-content-max", `${maxContentHeight}px`);
+
+  content[0].style.setProperty("max-height", `${maxContentHeight}px`, "important");
+  content[0].style.setProperty("overflow-x", "hidden", "important");
+  content[0].style.setProperty("overflow-y", needsScroll ? "auto" : "hidden", "important");
+  content[0].style.setProperty("scrollbar-gutter", "stable", "important");
+
+  // The tracker and its list also get auto overflow so the scrollbar appears
+  // even when the system uses the tracker/list as the actual scroll container.
+  tracker[0].style.setProperty("max-height", `${maxContentHeight}px`, "important");
+  tracker[0].style.setProperty("overflow-x", "hidden", "important");
+  tracker[0].style.setProperty("overflow-y", needsScroll ? "auto" : "hidden", "important");
+  tracker[0].style.setProperty("scrollbar-gutter", "stable", "important");
+
+  const lists = tracker.find(".directory-list, ol, ul").filter((_i, list) => $(list).find(".combatant").length);
+  for (const listElement of lists.toArray()) {
+    listElement.style.setProperty("max-height", `${maxContentHeight}px`, "important");
+    listElement.style.setProperty("overflow-x", "hidden", "important");
+    listElement.style.setProperty("overflow-y", needsScroll ? "auto" : "hidden", "important");
+    listElement.style.setProperty("scrollbar-gutter", "stable", "important");
+  }
+
+  appElement.toggleClass("udt-detached-needs-scroll", needsScroll);
+}
 
 function injectCombatTrackerControls(html) {
   const combat = game.combat;
@@ -215,14 +723,17 @@ function injectCombatTrackerControls(html) {
     const combatant = combat.combatants.get(combatantId);
     if (!combatant) continue;
 
+    const initiativeRolled = combatant.initiative !== null && combatant.initiative !== undefined;
     const delayed = isDelayed(combatant);
-    row.toggleClass("udt-delayed", delayed);
+
     row.addClass("udt-enhanced-combatant");
+    row.toggleClass("udt-unrolled", !initiativeRolled);
+    row.toggleClass("udt-delayed", initiativeRolled && delayed);
+
+    updateHealthRing(row, combatant);
 
     const rightPanel = ensureRightPanel(row);
     rightPanel.empty();
-
-    updateHealthRing(row, combatant);
 
     if (getSetting("enableHealthPanel")) {
       const hp = resolveHpData(combatant);
@@ -231,18 +742,31 @@ function injectCombatTrackerControls(html) {
       addHealthPanel(rightPanel, combat, combatant, hp);
     }
 
-    if (canDisplayDelayButton(combat, combatant)) addDelayButton(rightPanel, combat, combatant, delayed);
-    else if (delayed) addDelayedBadge(rightPanel);
+    if (initiativeRolled) {
+      if (canDisplayDelayButton(combat, combatant)) addDelayButton(rightPanel, combat, combatant, delayed);
+      else if (delayed) addDelayedBadge(rightPanel);
 
-    if (getSetting("enableInlineInitiative") && shouldShowInitiativeToUser(combatant)) {
-      addInitiativeEditor(rightPanel, combat, combatant);
-      row.addClass("udt-hide-native-initiative");
-    } else if (getSetting("hideNonAllyInitiative") && !game.user.isGM && !isFriendlyOrOwned(combatant)) {
-      row.addClass("udt-hide-native-initiative");
+      if (getSetting("enableInlineInitiative") && shouldShowInitiativeToUser(combatant)) {
+        addInitiativeEditor(rightPanel, combat, combatant);
+        row.addClass("udt-hide-native-initiative");
+      } else if (getSetting("hideNonAllyInitiative") && !game.user.isGM && !isFriendlyOrOwned(combatant)) {
+        row.addClass("udt-hide-native-initiative");
+      } else {
+        row.removeClass("udt-hide-native-initiative");
+      }
+
+    } else {
+      row.removeClass("udt-dragging udt-drop-before udt-drop-after udt-hide-native-initiative");
+      // Keep Foundry's native Roll Initiative control visible and do not add a custom die.
     }
 
-    if (getSetting("enableDragReorder")) bindDropTarget(row, combat, combatant);
-    if (getSetting("enableDragReorder") && canChangeInitiative(game.user, combatant)) makeRowDraggable(row, combat, combatant);
+    if (getSetting("enableDragReorder")) {
+      bindDropTarget(row, combat, combatant);
+      if (canChangeInitiative(game.user, combatant)) makeRowDraggable(row, combat, combatant);
+      else clearRowDragState(row);
+    } else {
+      clearRowDragState(row);
+    }
 
     reserveRightPanelSpace(row, rightPanel);
 
@@ -260,9 +784,24 @@ function ensureRightPanel(row) {
 }
 
 function reserveRightPanelSpace(row, panel) {
-  window.requestAnimationFrame(() => {
-    const width = Math.ceil(panel[0]?.getBoundingClientRect?.().width || 68);
-    row[0]?.style?.setProperty("--udt-right-panel-width", `${Math.max(width, 68)}px`);
+  const rowElement = row?.[0];
+  const panelElement = panel?.[0];
+  if (!rowElement || !panelElement) return;
+
+  rightPanelSpaceQueue.set(rowElement, panelElement);
+  if (rightPanelSpaceFrame) return;
+
+  const raf = window.requestAnimationFrame || ((callback) => window.setTimeout(callback, 16));
+  rightPanelSpaceFrame = raf(() => {
+    rightPanelSpaceFrame = null;
+    const entries = Array.from(rightPanelSpaceQueue.entries());
+    rightPanelSpaceQueue.clear();
+
+    for (const [queuedRow, queuedPanel] of entries) {
+      if (!queuedRow.isConnected || !queuedPanel.isConnected) continue;
+      const width = Math.ceil(queuedPanel.getBoundingClientRect?.().width || 68);
+      queuedRow.style?.setProperty("--udt-right-panel-width", `${Math.max(width, 68)}px`);
+    }
   });
 }
 
@@ -540,10 +1079,7 @@ function updateHealthRing(row, combatant) {
   if (!image.length) image = row.find("img").first();
   if (!image.length) return;
 
-  const rect = image[0]?.getBoundingClientRect?.();
-  const measuredWidth = Math.round(rect?.width || image.width() || 36);
-  const measuredHeight = Math.round(rect?.height || image.height() || measuredWidth || 36);
-
+  const { width, height } = getPortraitDimensions(image);
   const parent = image.parent();
   if (!parent.hasClass("udt-image-wrapper") && !parent.hasClass("ce-image-wrapper")) {
     image.wrap(`<div class="udt-image-wrapper"></div>`);
@@ -551,9 +1087,51 @@ function updateHealthRing(row, combatant) {
 
   const wrapper = image.parent();
   wrapper.addClass("udt-image-wrapper");
-  wrapper[0]?.style?.setProperty("--udt-image-width", `${measuredWidth}px`);
-  wrapper[0]?.style?.setProperty("--udt-image-height", `${measuredHeight}px`);
+  wrapper[0]?.style?.setProperty("--udt-image-width", `${width}px`);
+  wrapper[0]?.style?.setProperty("--udt-image-height", `${height}px`);
   wrapper.append(`<span class="udt-health-ring" title="${label}" aria-label="${label}" style="--udt-hp-percent: ${percent * 100}%; --udt-hp-color: ${color};"></span>`);
+}
+
+function getPortraitDimensions(image) {
+  const element = image?.[0];
+  const style = element ? window.getComputedStyle(element) : null;
+  const rawWidth = Number(element?.offsetWidth)
+    || parseFloat(style?.width)
+    || Number(image?.width?.())
+    || 36;
+  const rawHeight = Number(element?.offsetHeight)
+    || parseFloat(style?.height)
+    || Number(image?.height?.())
+    || rawWidth
+    || 36;
+
+  return {
+    width: clampPortraitDimension(rawWidth),
+    height: clampPortraitDimension(rawHeight)
+  };
+}
+
+function clampPortraitDimension(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number) || number <= 0) return 36;
+  return Math.round(Math.max(24, Math.min(64, number)));
+}
+
+function addRollInitiativeButton(panel, combat, combatant) {
+  const label = localize("UDT.Button.RollInitiative");
+  const button = $(`
+    <a class="combatant-control udt-init-roll-control udt-no-row-drag" title="${label}" aria-label="${label}">
+      <i class="fas fa-dice-d20"></i>
+    </a>
+  `);
+
+  button.on("click", async (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    await requestRollInitiative(combat.id, combatant.id);
+  });
+
+  panel.append(button);
 }
 
 function addInitiativeEditor(panel, combat, combatant) {
@@ -605,7 +1183,7 @@ function bindTextInitiativeEditor(editor, combat, combatant) {
 async function commitInitiativeEdit(editor, combat, combatant, parsed, resetValue) {
   if (parsed === null) {
     resetValue(combatant.initiative);
-    return ui.notifications.warn(localize("UDT.Notify.BadInitiative"));
+    return;
   }
 
   const oldValue = Number(combatant.initiative ?? 0);
@@ -619,12 +1197,17 @@ async function commitInitiativeEdit(editor, combat, combatant, parsed, resetValu
 }
 
 function makeRowDraggable(row, combat, combatant) {
-  if (row.data("udtRowDragBound")) return;
-  row.data("udtRowDragBound", true);
   row.addClass("udt-row-draggable");
   row.attr("draggable", "true");
+  if (row.data("udtRowDragBound")) return;
+  row.data("udtRowDragBound", true);
 
   row.on("dragstart", (event) => {
+    if (!getSetting("enableDragReorder") || !canChangeInitiative(game.user, combatant)) {
+      event.preventDefault();
+      return;
+    }
+
     if (shouldIgnoreRowDrag(event.target)) {
       event.preventDefault();
       return;
@@ -639,6 +1222,7 @@ function makeRowDraggable(row, combat, combatant) {
       combatantId: combatant.id,
       userId: game.user.id
     };
+    currentDragPayload = payload;
 
     originalEvent.dataTransfer.effectAllowed = "move";
     originalEvent.dataTransfer.setData("text/plain", JSON.stringify(payload));
@@ -648,9 +1232,22 @@ function makeRowDraggable(row, combat, combatant) {
     if (image && originalEvent.dataTransfer.setDragImage) originalEvent.dataTransfer.setDragImage(image, 24, 24);
 
     row.addClass("udt-dragging");
+    createDragGhostFromRow(row);
   });
 
-  row.on("dragend", () => clearDropClasses());
+  row.on("dragend", async () => {
+    if (currentDropPreview?.combatId === combat.id && currentDropPreview?.combatantId === combatant.id) {
+      await commitDropPreview();
+      return;
+    }
+    clearDropClasses();
+  });
+}
+
+function clearRowDragState(row) {
+  row
+    .removeClass("udt-row-draggable udt-dragging udt-drop-before udt-drop-after")
+    .removeAttr("draggable data-udt-drop-label");
 }
 
 function shouldIgnoreRowDrag(target) {
@@ -658,50 +1255,233 @@ function shouldIgnoreRowDrag(target) {
   return Boolean(element.closest(".udt-no-row-drag, .udt-delay-control, .udt-panel-initiative-editor, .udt-hp-input, .combatant-control, input, textarea, select, button, a").length);
 }
 
+
+function getCombatantRowId(row) {
+  return String(row?.attr?.("data-combatant-id") || row?.data?.("combatantId") || row?.data?.("combatant-id") || "");
+}
+
+function isNoOpDropForRow(draggedId, targetRow, position = "after") {
+  draggedId = String(draggedId ?? "");
+  if (!draggedId || !targetRow?.length) return false;
+
+  const targetId = getCombatantRowId(targetRow);
+  if (!targetId) return false;
+  if (draggedId === String(targetId)) return true;
+
+  const container = targetRow.closest(".directory-list, ol, ul, [id='combat-tracker']");
+  const rows = (container.length ? container : $(document))
+    .find(".combatant[data-combatant-id]")
+    .not(".udt-drop-ghost")
+    .toArray();
+
+  const ids = rows.map((row) => String($(row).attr("data-combatant-id") || $(row).data("combatantId") || ""));
+  const draggedIndex = ids.indexOf(draggedId);
+  const targetIndex = ids.indexOf(String(targetId));
+  if (draggedIndex < 0 || targetIndex < 0) return false;
+
+  // These placements show a ghost but do not change the real order.
+  if (position === "before" && targetIndex === draggedIndex + 1) return true;
+  if (position === "after" && targetIndex === draggedIndex - 1) return true;
+  return false;
+}
+
+function isNoOpDrop(combat, draggedId, targetId, position = "after") {
+  if (!combat || !draggedId || !targetId) return false;
+  draggedId = String(draggedId);
+  targetId = String(targetId);
+  if (draggedId === targetId) return true;
+
+  const ids = getOrderedCombatants(combat).map((combatant) => String(combatant.id));
+  const draggedIndex = ids.indexOf(draggedId);
+  const targetIndex = ids.indexOf(targetId);
+  if (draggedIndex < 0 || targetIndex < 0) return false;
+
+  if (position === "before" && targetIndex === draggedIndex + 1) return true;
+  if (position === "after" && targetIndex === draggedIndex - 1) return true;
+  return false;
+}
+
 function bindDropTarget(row, combat, targetCombatant) {
   if (row.data("udtDropBound")) return;
   row.data("udtDropBound", true);
 
   row.on("dragover", (event) => {
+    if (!getSetting("enableDragReorder")) return;
     const dragPayload = getDragPayload(event.originalEvent);
     if (!dragPayload || dragPayload.module !== MODULE_ID) return;
     if (dragPayload.combatId !== combat.id) return;
-    if (dragPayload.combatantId === targetCombatant.id) return;
+
+    const position = getDropPosition(event.originalEvent, row[0]);
+    if (isNoOpDropForRow(dragPayload.combatantId, row, position)) {
+      row.removeClass("udt-drop-before udt-drop-after").removeAttr("data-udt-drop-label");
+      clearDropGhost();
+      currentDropPreview = null;
+      return;
+    }
 
     event.preventDefault();
     event.stopPropagation();
     event.originalEvent.dataTransfer.dropEffect = "move";
 
-    const position = getDropPosition(event.originalEvent, row[0]);
+    row.attr("data-udt-drop-label", localize("UDT.Drop.PlaceHere"));
     row.toggleClass("udt-drop-before", position === "before");
     row.toggleClass("udt-drop-after", position === "after");
+    updateDropGhost(row, dragPayload, position);
   });
 
   row.on("dragleave", () => row.removeClass("udt-drop-before udt-drop-after"));
 
   row.on("drop", async (event) => {
+    if (!getSetting("enableDragReorder")) return;
     const dragPayload = getDragPayload(event.originalEvent);
     if (!dragPayload || dragPayload.module !== MODULE_ID) return;
     if (dragPayload.combatId !== combat.id) return;
-    if (dragPayload.combatantId === targetCombatant.id) return;
+
+    const preview = currentDropPreview && currentDropPreview.targetCombatantId === targetCombatant.id
+      ? currentDropPreview
+      : { position: getDropPosition(event.originalEvent, row[0]) };
+    const position = preview.position || "after";
+    if (isNoOpDropForRow(dragPayload.combatantId, row, position)) {
+      clearDropClasses();
+      clearDropGhost();
+      currentDropPreview = null;
+      return;
+    }
 
     event.preventDefault();
     event.stopPropagation();
-    const position = getDropPosition(event.originalEvent, row[0]);
     clearDropClasses();
 
     await requestReorderCombatant(combat.id, dragPayload.combatantId, targetCombatant.id, position);
   });
 }
 
+function createDragGhostFromRow(row) {
+  clearDropGhost();
+  const ghost = row.clone(false, false);
+  ghost.removeAttr("id draggable data-udt-drop-label data-combatant-id");
+  ghost.removeData();
+  ghost.removeClass("udt-dragging udt-drop-before udt-drop-after active hover");
+  ghost.addClass("udt-drop-ghost udt-enhanced-combatant");
+  ghost.find("[id]").removeAttr("id");
+  ghost.find("input, textarea, select").prop("disabled", true).attr("tabindex", "-1");
+  ghost.find(".udt-right-panel a, .combatant-control").removeAttr("title aria-label");
+  ghost.data("udtSourceCombatantId", row.attr("data-combatant-id") || row.data("combatantId"));
+  $(document.body).data("udtDropGhost", ghost);
+  return ghost;
+}
+
+function updateDropGhost(targetRow, dragPayload, position) {
+  if (!dragPayload?.combatantId) return;
+
+  let ghost = $(document.body).data("udtDropGhost");
+  if (!ghost?.length) {
+    const sourceRow = $(document).find(`.combatant[data-combatant-id="${dragPayload.combatantId}"]`).not(".udt-drop-ghost").first();
+    if (!sourceRow.length) return;
+    ghost = createDragGhostFromRow(sourceRow);
+  }
+
+  const targetCombatantId = getCombatantRowId(targetRow);
+  if (isNoOpDropForRow(dragPayload.combatantId, targetRow, position)) {
+    clearDropGhost();
+    targetRow.removeClass("udt-drop-before udt-drop-after").removeAttr("data-udt-drop-label");
+    currentDropPreview = null;
+    return;
+  }
+
+  const samePreview = currentDropPreview
+    && currentDropPreview.combatId === dragPayload.combatId
+    && currentDropPreview.combatantId === dragPayload.combatantId
+    && currentDropPreview.targetCombatantId === targetCombatantId
+    && currentDropPreview.position === position;
+  const alreadyPlaced = samePreview
+    && ((position === "before" && ghost[0]?.nextElementSibling === targetRow[0])
+      || (position !== "before" && ghost[0]?.previousElementSibling === targetRow[0]));
+
+  currentDropPreview = {
+    combatId: dragPayload.combatId,
+    combatantId: dragPayload.combatantId,
+    targetCombatantId,
+    position
+  };
+
+  if (alreadyPlaced) return;
+  if (targetRow[0] === ghost[0]) return;
+  if (position === "before") targetRow.before(ghost);
+  else targetRow.after(ghost);
+
+  bindDropGhostEvents(ghost);
+  ghost.show().css({ display: "flex" });
+}
+
+function bindDropGhostEvents(ghost) {
+  if (!ghost?.length || ghost.data("udtGhostDropBound")) return;
+  ghost.data("udtGhostDropBound", true);
+
+  ghost.on("dragover", (event) => {
+    if (!currentDropPreview) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.originalEvent?.dataTransfer) event.originalEvent.dataTransfer.dropEffect = "move";
+  });
+
+  ghost.on("drop", async (event) => {
+    if (!currentDropPreview) return;
+    event.preventDefault();
+    event.stopPropagation();
+
+    await commitDropPreview();
+  });
+}
+
+async function commitDropPreview() {
+  const preview = currentDropPreview;
+  if (!preview?.combatId || !preview?.combatantId || !preview?.targetCombatantId) return false;
+
+  if (isNoOpDrop(game.combat, preview.combatantId, preview.targetCombatantId, preview.position || "after")) {
+    clearDropClasses();
+    clearDropGhost();
+    currentDropPreview = null;
+    return false;
+  }
+
+  clearDropClasses();
+  await requestReorderCombatant(preview.combatId, preview.combatantId, preview.targetCombatantId, preview.position || "after");
+  return true;
+}
+
+function onGlobalCombatTrackerDragOver(event) {
+  if (!currentDropPreview) return;
+  event.preventDefault();
+  if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+}
+
+function onGlobalCombatTrackerDrop(event) {
+  if (!currentDropPreview) return;
+
+  event.preventDefault();
+  event.stopPropagation();
+  void commitDropPreview();
+}
+
+function clearDropGhost() {
+  const ghost = $(document.body).data("udtDropGhost");
+  if (ghost?.length) ghost.remove();
+  $(document.body).removeData("udtDropGhost");
+  currentDropPreview = null;
+}
+
 function getDragPayload(event) {
+  if (currentDragPayload?.module === MODULE_ID) return currentDragPayload;
+
   try {
     const raw = event?.dataTransfer?.getData("application/json") || event?.dataTransfer?.getData("text/plain");
-    if (!raw) return null;
-    return JSON.parse(raw);
+    if (raw) return JSON.parse(raw);
   } catch (_error) {
-    return null;
+    // Fall through to the in-memory payload set on dragstart.
   }
+
+  return currentDragPayload;
 }
 
 function getDropPosition(event, element) {
@@ -711,8 +1491,11 @@ function getDropPosition(event, element) {
 }
 
 function clearDropClasses() {
+  currentDragPayload = null;
+  clearDropGhost();
   $(document).find(".udt-dragging, .udt-drop-before, .udt-drop-after")
-    .removeClass("udt-dragging udt-drop-before udt-drop-after");
+    .removeClass("udt-dragging udt-drop-before udt-drop-after")
+    .removeAttr("data-udt-drop-label");
 }
 
 function canDisplayDelayButton(combat, combatant) {
@@ -774,7 +1557,7 @@ function isFriendlyOrOwned(combatant) {
 async function requestDelayToggle(combatId, combatantId) {
   const combat = game.combats.get(combatId) ?? game.combat;
   const combatant = combat?.combatants.get(combatantId);
-  if (!combat || !combatant) return ui.notifications.warn(localize("UDT.Notify.NoCombatant"));
+  if (!combat || !combatant) return;
 
   const action = isDelayed(combatant) ? "return" : "delay";
 
@@ -783,7 +1566,7 @@ async function requestDelayToggle(combatId, combatantId) {
     return;
   }
 
-  if (!activeGM()) return ui.notifications.warn(localize("UDT.Notify.NoGM"));
+  if (!activeGM()) return;
 
   game.socket.emit(SOCKET_NAME, {
     type: "request",
@@ -792,7 +1575,23 @@ async function requestDelayToggle(combatId, combatantId) {
     combatantId,
     userId: game.user.id
   });
-  ui.notifications.info(localize("UDT.Notify.RequestSent"));
+}
+
+async function requestRollInitiative(combatId, combatantId) {
+  if (game.user.isGM) {
+    await executeSocketAction({ action: "rollInitiative", combatId, combatantId, userId: game.user.id });
+    return;
+  }
+
+  if (!activeGM()) return;
+
+  game.socket.emit(SOCKET_NAME, {
+    type: "request",
+    action: "rollInitiative",
+    combatId,
+    combatantId,
+    userId: game.user.id
+  });
 }
 
 async function requestSetInitiative(combatId, combatantId, initiative) {
@@ -801,7 +1600,7 @@ async function requestSetInitiative(combatId, combatantId, initiative) {
     return;
   }
 
-  if (!activeGM()) return ui.notifications.warn(localize("UDT.Notify.NoGM"));
+  if (!activeGM()) return;
 
   game.socket.emit(SOCKET_NAME, {
     type: "request",
@@ -811,7 +1610,6 @@ async function requestSetInitiative(combatId, combatantId, initiative) {
     initiative,
     userId: game.user.id
   });
-  ui.notifications.info(localize("UDT.Notify.RequestSent"));
 }
 
 async function requestSetHp(combatId, combatantId, rawValue) {
@@ -820,7 +1618,7 @@ async function requestSetHp(combatId, combatantId, rawValue) {
     return;
   }
 
-  if (!activeGM()) return ui.notifications.warn(localize("UDT.Notify.NoGM"));
+  if (!activeGM()) return;
 
   game.socket.emit(SOCKET_NAME, {
     type: "request",
@@ -838,7 +1636,7 @@ async function requestReorderCombatant(combatId, combatantId, targetCombatantId,
     return;
   }
 
-  if (!activeGM()) return ui.notifications.warn(localize("UDT.Notify.NoGM"));
+  if (!activeGM()) return;
 
   game.socket.emit(SOCKET_NAME, {
     type: "request",
@@ -849,7 +1647,6 @@ async function requestReorderCombatant(combatId, combatantId, targetCombatantId,
     position,
     userId: game.user.id
   });
-  ui.notifications.info(localize("UDT.Notify.RequestSent"));
 }
 
 async function onSocketMessage(payload) {
@@ -864,6 +1661,7 @@ async function onSocketMessage(payload) {
 
   if (payload.action === "notify") {
     if (payload.userId !== game.user.id) return;
+    if (!isAllowedTopNotification(payload.message)) return;
     const method = payload.level || "info";
     ui.notifications[method]?.(payload.message);
     return;
@@ -892,6 +1690,7 @@ async function executeSocketAction(payload) {
 
   if (payload.action === "delay") return delayCombatant(combat, combatant, requester, gmOverride);
   if (payload.action === "return") return returnCombatant(combat, combatant, requester, gmOverride);
+  if (payload.action === "rollInitiative") return rollInitiativeForCombatant(combat, combatant, requester);
   if (payload.action === "setInitiative") return setInitiativeForCombatant(combat, combatant, requester, payload.initiative);
   if (payload.action === "setHp") return setHpForCombatant(combat, combatant, requester, payload.rawValue);
   if (payload.action === "reorder") return reorderCombatant(combat, combatant, requester, payload.targetCombatantId, payload.position);
@@ -914,7 +1713,7 @@ async function delayCombatant(combat, combatant, requester, gmOverride = false) 
     delayedAt: Date.now()
   });
 
-  ui.combat?.render(false);
+  scheduleCombatTrackerRender();
   notifyRequester(requester.id, "info", localize("UDT.Notify.Delayed"));
 
   if (combat.combatant?.id === combatant.id) await combat.nextTurn();
@@ -924,11 +1723,32 @@ async function returnCombatant(combat, combatant, requester, gmOverride = false)
   if (!isDelayed(combatant)) return notifyRequester(requester.id, "warn", localize("UDT.Notify.NotDelayed"));
   if (!gmOverride && !userControlsCombatant(requester, combatant)) return notifyRequester(requester.id, "warn", localize("UDT.Notify.NoPermission"));
 
-  const newInitiative = getInitiativeAfterCurrent(combat, combatant);
+  const returnBeforeCurrent = getSetting("returnBeforeCurrent");
+  const newInitiative = returnBeforeCurrent
+    ? getInitiativeBeforeCurrent(combat, combatant)
+    : getInitiativeAfterCurrent(combat, combatant);
   await combatant.unsetFlag(MODULE_ID, FLAG_DELAYED);
-  await combat.setInitiative(combatant.id, newInitiative);
-  ui.combat?.render(false);
-  notifyRequester(requester.id, "info", localize("UDT.Notify.Returned"));
+
+  if (returnBeforeCurrent && shouldReflowReturnBeforeCurrent(combat, combatant)) {
+    await reflowReturnBeforeCurrent(combat, combatant.id);
+  } else {
+    await combat.setInitiative(combatant.id, newInitiative);
+  }
+
+  if (returnBeforeCurrent) await setCombatTurnToCombatant(combat, combatant.id);
+  scheduleCombatTrackerRender();
+  notifyRequester(requester.id, "info", localize(returnBeforeCurrent ? "UDT.Notify.ReturnedImmediate" : "UDT.Notify.Returned"));
+}
+
+async function rollInitiativeForCombatant(combat, combatant, requester) {
+  if (!requester?.isGM && !userControlsCombatant(requester, combatant)) return notifyRequester(requester.id, "warn", localize("UDT.Notify.NoPermission"));
+  if (combatant.initiative !== null && combatant.initiative !== undefined) return;
+
+  if (typeof combat.rollInitiative === "function") {
+    await combat.rollInitiative([combatant.id]);
+  }
+  scheduleCombatTrackerRender();
+  scheduleDetachedCombatTrackerAutoSize({ force: true });
 }
 
 async function setInitiativeForCombatant(combat, combatant, requester, initiative) {
@@ -938,7 +1758,7 @@ async function setInitiativeForCombatant(combat, combatant, requester, initiativ
   if (!canRequesterChangeInitiative(requester, combatant)) return notifyRequester(requester.id, "warn", localize("UDT.Notify.NoPermission"));
 
   await combat.setInitiative(combatant.id, roundInitiative(value));
-  ui.combat?.render(false);
+  scheduleCombatTrackerRender();
   notifyRequester(requester.id, "info", localize("UDT.Notify.InitiativeChanged"));
 }
 
@@ -952,7 +1772,7 @@ async function setHpForCombatant(combat, combatant, requester, rawValue) {
   if (parsed === null) return notifyRequester(requester.id, "warn", localize("UDT.Notify.BadHp"));
 
   await hp.actor.update({ [hp.updatePath]: parsed });
-  ui.combat?.render(false);
+  scheduleCombatTrackerRender();
 }
 
 async function reorderCombatant(combat, combatant, requester, targetCombatantId, position) {
@@ -964,19 +1784,19 @@ async function reorderCombatant(combat, combatant, requester, targetCombatantId,
   if (getSetting("reflowTiedInitiative")) {
     const reflowed = await reflowCombatantOrder(combat, combatant.id, target.id, position);
     if (reflowed) {
-      ui.combat?.render(false);
+      scheduleCombatTrackerRender();
       return notifyRequester(requester.id, "info", localize("UDT.Notify.Reordered"));
     }
   }
 
   const newInitiative = getInitiativeForDrop(combat, combatant.id, target.id, position);
   await combat.setInitiative(combatant.id, newInitiative);
-  ui.combat?.render(false);
+  scheduleCombatTrackerRender();
   notifyRequester(requester.id, "info", localize("UDT.Notify.Reordered"));
 }
 
 async function reflowCombatantOrder(combat, draggedId, targetId, position = "after") {
-  const ordered = (combat.turns?.length ? [...combat.turns] : Array.from(combat.combatants.values()))
+  const ordered = getOrderedCombatants(combat)
     .filter((combatant) => combatant.id !== draggedId);
 
   const dragged = combat.combatants.get(draggedId);
@@ -994,6 +1814,26 @@ async function reflowCombatantOrder(combat, draggedId, targetId, position = "aft
   if (!(Number.isFinite(aboveValue) && Number.isFinite(belowValue) && Math.abs(aboveValue - belowValue) < 0.0001)) return false;
 
   ordered.splice(insertIndex, 0, dragged);
+  await updateCombatantsToStrictOrder(combat, ordered);
+  return true;
+}
+
+async function reflowReturnBeforeCurrent(combat, returningId) {
+  const returning = combat.combatants.get(returningId);
+  const current = combat.combatant;
+  if (!returning || !current) return false;
+
+  const ordered = getOrderedCombatants(combat)
+    .filter((combatant) => combatant.id !== returningId);
+  const currentIndex = ordered.findIndex((combatant) => combatant.id === current.id);
+  if (currentIndex < 0) return false;
+
+  ordered.splice(currentIndex, 0, returning);
+  await updateCombatantsToStrictOrder(combat, ordered);
+  return true;
+}
+
+async function updateCombatantsToStrictOrder(combat, ordered) {
   const top = Math.max(...ordered.map((combatant) => numericInitiative(combatant, 0)), ordered.length) + ordered.length;
   const updates = ordered.map((combatant, index) => ({
     _id: combatant.id,
@@ -1001,7 +1841,23 @@ async function reflowCombatantOrder(combat, draggedId, targetId, position = "aft
   }));
 
   await combat.updateEmbeddedDocuments("Combatant", updates, {});
-  return true;
+}
+
+function shouldReflowReturnBeforeCurrent(combat, returningCombatant) {
+  const turns = getOrderedCombatants(combat);
+  const current = combat.combatant;
+  if (!current) return false;
+
+  const currentIndex = Number.isInteger(combat.turn) ? combat.turn : turns.findIndex((combatant) => combatant.id === current.id);
+  const previous = turns
+    .slice(0, Math.max(currentIndex, 0))
+    .reverse()
+    .find((combatant) => combatant.id !== returningCombatant.id && !isDelayed(combatant));
+  if (!previous) return false;
+
+  const previousInitiative = Number(previous.initiative);
+  const currentInitiative = Number(current.initiative);
+  return !(Number.isFinite(previousInitiative) && Number.isFinite(currentInitiative) && previousInitiative > currentInitiative);
 }
 
 async function skipDelayedCombatant(combat) {
@@ -1013,7 +1869,7 @@ async function skipDelayedCombatant(combat) {
 
   const available = combat.turns.filter((combatant) => !isDelayed(combatant));
   if (!available.length) {
-    ui.notifications.warn(localize("UDT.Notify.AllDelayed"));
+    // Notification suppressed by module preference: only delay/return messages are shown.
     return;
   }
 
@@ -1047,8 +1903,130 @@ function clearLocalTargets() {
   }
 }
 
+function scheduleCombatTrackerRender() {
+  if (!ui?.combat?.render) return;
+  if (combatTrackerRenderFrame) return;
+
+  const raf = window.requestAnimationFrame || ((callback) => window.setTimeout(callback, 16));
+  combatTrackerRenderFrame = raf(() => {
+    combatTrackerRenderFrame = null;
+    ui.combat?.render(false);
+  });
+}
+
+function shouldRefreshCombatTrackerForActorUpdate(actor, changed, combat) {
+  const paths = getChangedPaths(changed);
+  if (!paths.length) return true;
+
+  if (changedPathsMatch(paths, ["name", "img", "type", "prototypeToken", "ownership"])) return true;
+
+  const hpPaths = new Set(["system.attributes.hp", "system.hp", "system.health", "system.resources.hp"]);
+  const combatants = Array.from(combat?.combatants?.values?.() ?? [])
+    .filter((combatant) => combatant.actor?.id === actor?.id);
+
+  for (const combatant of combatants) {
+    const hp = resolveHpData(combatant);
+    if (hp?.updatePath) hpPaths.add(hp.updatePath);
+  }
+
+  return changedPathsMatch(paths, Array.from(hpPaths));
+}
+
+function shouldRefreshCombatTrackerForTokenUpdate(changed) {
+  const paths = getChangedPaths(changed);
+  if (!paths.length) return true;
+
+  return changedPathsMatch(paths, [
+    "name",
+    "img",
+    "texture",
+    "bar1",
+    "bar2",
+    "displayBars",
+    "disposition",
+    "actorId",
+    "actorLink",
+    "hidden",
+    "effects",
+    "overlayEffect",
+    "delta"
+  ]);
+}
+
+function getChangedPaths(changed) {
+  if (!changed || typeof changed !== "object") return [];
+
+  try {
+    const flattenObject = globalThis.foundry?.utils?.flattenObject;
+    if (typeof flattenObject === "function") return Object.keys(flattenObject(changed));
+  } catch (_error) {
+    // Fall back to the small local flattener below.
+  }
+
+  return flattenObjectPaths(changed);
+}
+
+function flattenObjectPaths(value, prefix = "", paths = []) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    if (prefix) paths.push(prefix);
+    return paths;
+  }
+
+  for (const [key, child] of Object.entries(value)) {
+    const path = prefix ? `${prefix}.${key}` : key;
+    if (child && typeof child === "object" && !Array.isArray(child)) flattenObjectPaths(child, path, paths);
+    else paths.push(path);
+  }
+
+  return paths;
+}
+
+function changedPathsMatch(paths, targets) {
+  return paths.some((path) => targets.some((target) => pathMatchesTarget(path, target)));
+}
+
+function pathMatchesTarget(path, target) {
+  if (!path || !target) return false;
+  return path === target || path.startsWith(`${target}.`) || target.startsWith(`${path}.`);
+}
+
+async function setCombatTurnToCombatant(combat, combatantId) {
+  if (!combat || !combatantId) return false;
+  if (typeof combat.setupTurns === "function") combat.setupTurns();
+
+  const turnIndex = getOrderedCombatants(combat).findIndex((combatant) => combatant.id === combatantId);
+  if (turnIndex < 0) return false;
+  if (combat.turn === turnIndex) return true;
+
+  await combat.update({ turn: turnIndex });
+  return true;
+}
+
+function getOrderedCombatants(combat) {
+  const turns = Array.isArray(combat?.turns) ? combat.turns.filter(Boolean) : [];
+  if (turns.length) return [...turns];
+
+  const collection = combat?.combatants;
+  const combatants = collection?.contents
+    ? [...collection.contents]
+    : Array.from(collection?.values?.() ?? []);
+
+  return combatants.sort(compareCombatantsByInitiative);
+}
+
+function compareCombatantsByInitiative(a, b) {
+  const aInitiative = Number(a?.initiative);
+  const bInitiative = Number(b?.initiative);
+  const aHasInitiative = Number.isFinite(aInitiative);
+  const bHasInitiative = Number.isFinite(bInitiative);
+
+  if (aHasInitiative && bHasInitiative && Math.abs(bInitiative - aInitiative) > 0.0001) return bInitiative - aInitiative;
+  if (aHasInitiative !== bHasInitiative) return aHasInitiative ? -1 : 1;
+  return String(a?.id ?? "").localeCompare(String(b?.id ?? ""));
+}
+
 function getInitiativeAfterCurrent(combat, returningCombatant) {
-  const turns = combat.turns ?? [];
+  const turns = getOrderedCombatants(combat);
   const current = combat.combatant;
   const currentInitiative = Number(current?.initiative ?? 0);
   const currentIndex = Number.isInteger(combat.turn) ? combat.turn : turns.findIndex((combatant) => combatant.id === current?.id);
@@ -1064,8 +2042,27 @@ function getInitiativeAfterCurrent(combat, returningCombatant) {
   return roundInitiative(currentInitiative - 0.001);
 }
 
+function getInitiativeBeforeCurrent(combat, returningCombatant) {
+  const turns = getOrderedCombatants(combat);
+  const current = combat.combatant;
+  const currentInitiative = Number(current?.initiative ?? 0);
+  const currentIndex = Number.isInteger(combat.turn) ? combat.turn : turns.findIndex((combatant) => combatant.id === current?.id);
+
+  const previous = turns
+    .slice(0, Math.max(currentIndex, 0))
+    .reverse()
+    .find((combatant) => combatant.id !== returningCombatant.id && !isDelayed(combatant));
+
+  if (!current) return roundInitiative(numericInitiative(returningCombatant, 0));
+  if (!previous) return roundInitiative(currentInitiative + 1);
+
+  const previousInitiative = Number(previous.initiative ?? currentInitiative + 1);
+  if (previousInitiative > currentInitiative) return roundInitiative((previousInitiative + currentInitiative) / 2);
+  return roundInitiative(currentInitiative + 0.001);
+}
+
 function getInitiativeForDrop(combat, draggedId, targetId, position = "after") {
-  const ordered = (combat.turns?.length ? combat.turns : Array.from(combat.combatants.values()))
+  const ordered = getOrderedCombatants(combat)
     .filter((combatant) => combatant.id !== draggedId);
 
   const targetIndex = ordered.findIndex((combatant) => combatant.id === targetId);
@@ -1258,6 +2255,8 @@ function activeGM() {
 }
 
 function notifyRequester(userId, level, message) {
+  if (!isAllowedTopNotification(message)) return;
+
   if (game.user.id === userId) {
     ui.notifications[level]?.(message);
     return;
@@ -1272,15 +2271,29 @@ function notifyRequester(userId, level, message) {
   });
 }
 
+function isAllowedTopNotification(message) {
+  const allowed = new Set([
+    localize("UDT.Notify.Delayed"),
+    localize("UDT.Notify.Returned"),
+    localize("UDT.Notify.ReturnedImmediate"),
+    "Ход отложен.",
+    "Боец возвращён в инициативу после текущего хода.",
+    "Turn delayed.",
+    "Combatant returned to initiative after the current turn.",
+    "Combatant returned to initiative and takes the current turn."
+  ]);
+  return allowed.has(String(message ?? ""));
+}
+
 function getActorTypeChoices() {
   const choices = { "": "—" };
-  const templateTypes = game.system?.template?.Actor?.types;
+  const templateTypes = globalThis.game?.system?.template?.Actor?.types;
   if (Array.isArray(templateTypes)) {
     for (const type of templateTypes) choices[type] = type;
     return choices;
   }
 
-  const typeLabels = CONFIG.Actor?.typeLabels ?? {};
+  const typeLabels = globalThis.CONFIG?.Actor?.typeLabels ?? {};
   for (const [key, value] of Object.entries(typeLabels)) choices[key] = value;
   return choices;
 }

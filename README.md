@@ -2,6 +2,18 @@
 
 Universal Delay Turn is a Foundry VTT v11 module for system-agnostic combat tracker improvements.
 
+## Version 1.3.45
+
+- Stabilized the portrait health-ring wrapper during combat tracker redraws so the ring no longer briefly stretches into an oval/capsule.
+- Kept the initiative, delay/return, drag/drop, HP, and tracker optimization changes from 1.3.44 unchanged.
+
+## Version 1.3.44
+
+- Added a module setting that lets a returning delayed combatant take the current turn by being placed before the active combatant.
+- Optimized combat tracker refreshes, detached tracker sizing, drag preview updates, and token update handling to reduce FPS drops.
+- Fixed drag/drop no-op detection so valid moves to the top of initiative are not hidden by Foundry's internal combatant collection order.
+- Drag/drop targets now remain available around combatants whose initiative has not been rolled yet.
+
 ## Version 1.3.17
 
 - Raised marker buttons slightly without changing their horizontal position.
@@ -105,4 +117,3 @@ This module does not require Combat Enhancements. If you use this version, you s
 
 - Marker buttons are moved slightly left so they no longer crawl into the HP area.
 - The effect row is moved upward so status icons stay inside the combatant row.
-

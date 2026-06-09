@@ -5,6 +5,8 @@
   "UDT.Settings.GmAny.Hint": "If disabled, GM buttons follow the same restrictions as player buttons.",
   "UDT.Settings.AutoSkip.Name": "Automatically skip delayed combatants",
   "UDT.Settings.AutoSkip.Hint": "If the turn order reaches a delayed combatant, the module automatically advances to the next combatant.",
+  "UDT.Settings.ReturnBeforeCurrent.Name": "Returned combatant takes the current turn",
+  "UDT.Settings.ReturnBeforeCurrent.Hint": "If enabled, returning from delay places the combatant immediately before the active combatant and switches the active turn to the returned combatant. If disabled, the current behavior is preserved: the combatant returns after the current turn.",
   "UDT.Settings.ButtonsForPlayers.Name": "Show buttons to players",
   "UDT.Settings.ButtonsForPlayers.Hint": "If disabled, only GM users see the button in the combat tracker.",
   "UDT.Settings.InlineInitiative.Name": "Quick inline initiative editing",
@@ -48,6 +50,7 @@
   "UDT.Notify.RequestSent": "Combat data change request sent to the GM.",
   "UDT.Notify.Delayed": "Turn delayed.",
   "UDT.Notify.Returned": "Combatant returned to initiative after the current turn.",
+  "UDT.Notify.ReturnedImmediate": "Combatant returned to initiative and takes the current turn.",
   "UDT.Notify.InitiativeChanged": "Initiative changed.",
   "UDT.Notify.Reordered": "Initiative order changed.",
   "UDT.Notify.BadInitiative": "Enter a valid numeric initiative value.",
@@ -56,5 +59,10 @@
   "UDT.Notify.HpChanged": "HP changed.",
   "UDT.Notify.AllDelayed": "All other combatants are delayed, auto-skip stopped.",
   "UDT.Settings.ClampHpMin.Name": "Do not lower HP below zero",
-  "UDT.Settings.ClampHpMin.Hint": "When enabled, damage and direct input cannot reduce HP below 0. When disabled, negative HP is allowed."
+  "UDT.Settings.ClampHpMin.Hint": "When enabled, damage and direct input cannot reduce HP below 0. When disabled, negative HP is allowed.",
+  "UDT.Settings.DetachedTrackerResize.Name": "Allow manual resizing of the detached combat tracker",
+  "UDT.Settings.DetachedTrackerResize.Hint": "When enabled, the pop-out combat tracker can be resized downward by dragging its bottom edge. Disabled by default.",
+  "UDT.Resize.Handle": "Drag to resize the combat tracker height",
+  "UDT.Drop.PlaceHere": "Move here",
+  "UDT.Button.RollInitiative": "Roll initiative"
 }
